@@ -33,3 +33,6 @@ build/
 .vscode/
 
 .DS_Store
+
+# Chart dependencies that helm dependency build downloads
+deploy/charts/*/charts/*.tgz

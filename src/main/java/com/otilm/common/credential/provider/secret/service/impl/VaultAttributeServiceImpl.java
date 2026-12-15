@@ -8,9 +8,8 @@ import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
 import com.otilm.common.credential.provider.secret.dao.repository.SecretRepository;
 import com.otilm.common.credential.provider.secret.service.VaultAttributeService;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class VaultAttributeServiceImpl implements VaultAttributeService {
@@ -29,7 +28,9 @@ public class VaultAttributeServiceImpl implements VaultAttributeService {
     public List<BaseAttribute> listVaultAttributes() {
         DataAttributeV3 namespace = namespaceDefinition();
         // Offer the namespaces already in use as options; extensibleList lets the operator type a new one.
-        List<StringAttributeContentV3> existing = secretRepository.findDistinctNamespaces().stream()
+        List<StringAttributeContentV3> existing = secretRepository
+                .findDistinctNamespaces()
+                .stream()
                 .map(StringAttributeContentV3::new)
                 .toList();
         namespace.setContent(existing);

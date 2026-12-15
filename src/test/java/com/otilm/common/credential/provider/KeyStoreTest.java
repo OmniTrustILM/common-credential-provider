@@ -1,11 +1,10 @@
 package com.otilm.common.credential.provider;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.junit.jupiter.api.Test;
-
 import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.Security;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.junit.jupiter.api.Test;
 
 public class KeyStoreTest {
 

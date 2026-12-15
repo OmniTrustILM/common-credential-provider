@@ -13,7 +13,8 @@ public final class SecretMapper {
     }
 
     public static Secret toEntity(CreateSecretRequestDto request, String namespace) {
-        return Secret.builder()
+        return Secret
+                .builder()
                 .id(new SecretCompositeId(namespace, request.getName(), request.getSecret().getType(), 1))
                 .secretContent(request.getSecret())
                 .secretAttributes(request.getSecretAttributes())
@@ -22,7 +23,8 @@ public final class SecretMapper {
     }
 
     public static SecretResponseDto toResponse(Secret entity) {
-        return SecretResponseDto.builder()
+        return SecretResponseDto
+                .builder()
                 .name(entity.getId().getName())
                 .type(entity.getId().getSecretType())
                 .version(String.valueOf(entity.getId().getVersion()))
@@ -30,7 +32,8 @@ public final class SecretMapper {
     }
 
     public static SecretContentResponseDto toContentResponse(Secret entity) {
-        return SecretContentResponseDto.builder()
+        return SecretContentResponseDto
+                .builder()
                 .version(String.valueOf(entity.getId().getVersion()))
                 .content(entity.getSecretContent())
                 .build();

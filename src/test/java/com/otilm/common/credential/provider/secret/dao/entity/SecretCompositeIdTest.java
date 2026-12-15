@@ -11,8 +11,6 @@ class SecretCompositeIdTest {
 
     @Test
     void testEqualsAndHashCode() {
-        EqualsVerifier.forClass(SecretCompositeId.class)
-                .suppress(Warning.NONFINAL_FIELDS)
-                .verify();
+        EqualsVerifier.forClass(SecretCompositeId.class).suppress(Warning.NONFINAL_FIELDS).verify();
     }
 }

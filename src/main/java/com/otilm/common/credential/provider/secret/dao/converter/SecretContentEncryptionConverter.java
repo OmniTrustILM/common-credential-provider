@@ -1,9 +1,9 @@
 package com.otilm.common.credential.provider.secret.dao.converter;
 
-import com.otilm.api.model.connector.secrets.content.SecretContent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.otilm.api.model.connector.secrets.content.SecretContent;
 import com.otilm.common.credential.provider.secret.util.SecretEncodingVersion;
 import com.otilm.common.credential.provider.secret.util.SecretsUtil;
 import jakarta.persistence.AttributeConverter;

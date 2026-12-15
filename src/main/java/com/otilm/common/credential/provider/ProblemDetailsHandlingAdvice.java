@@ -1,6 +1,8 @@
 package com.otilm.common.credential.provider;
 
-import com.otilm.api.exception.*;
+import com.otilm.api.exception.AlreadyExistException;
+import com.otilm.api.exception.NotFoundException;
+import com.otilm.api.exception.ValidationException;
 import com.otilm.api.model.common.error.ErrorCode;
 import com.otilm.api.model.common.error.ProblemDetailExtended;
 import com.otilm.common.credential.provider.secret.api.v2.AttributeCallbackNotSupportedException;
@@ -10,7 +12,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,26 +32,23 @@ public class ProblemDetailsHandlingAdvice extends ResponseEntityExceptionHandler
     private static final Logger LOG = LoggerFactory.getLogger(ProblemDetailsHandlingAdvice.class);
 
     @Override
-    protected ResponseEntity<@NotNull Object> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex,
-            HttpHeaders headers,
-            HttpStatusCode status,
-            WebRequest request
-    ) {
+    protected ResponseEntity<@NotNull Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         StringBuilder messageBuilder = new StringBuilder();
         messageBuilder.append("Validation error: ");
-        ex.getBindingResult().getFieldErrors().forEach(
-                err -> messageBuilder.append(err.getField()).append(" ").append(err.getDefaultMessage()).append(", ")
-        );
+        ex
+                .getBindingResult()
+                .getFieldErrors()
+                .forEach(err -> messageBuilder
+                        .append(err.getField())
+                        .append(" ")
+                        .append(err.getDefaultMessage())
+                        .append(", "));
         // remote trailing comma and space
         messageBuilder.delete(messageBuilder.length() - 2, messageBuilder.length());
         LOG.error("Validation error occurred: {}", messageBuilder, ex);
-        ProblemDetail problemDetail = ProblemDetailExtended.fromErrorCode(
-                ErrorCode.VALIDATION_FAILED,
-                messageBuilder.toString(),
-                null,
-                null
-        );
+        ProblemDetail problemDetail = ProblemDetailExtended
+                .fromErrorCode(ErrorCode.VALIDATION_FAILED, messageBuilder.toString(), null, null);
         return new ResponseEntity<>(problemDetail, headers, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
@@ -60,7 +63,7 @@ public class ProblemDetailsHandlingAdvice extends ResponseEntityExceptionHandler
         LOG.error("Resource not found: {}", ex.getMessage(), ex);
         return ProblemDetailExtended.fromErrorCode(ErrorCode.RESOURCE_NOT_FOUND, ex.getMessage(), null, null);
     }
-    
+
     @ExceptionHandler(UnsupportedOperationException.class)
     public ProblemDetail handleNotSupportedException(UnsupportedOperationException ex) {
         LOG.error("Not Supported error occurred: {}", ex.getMessage(), ex);
@@ -76,7 +79,8 @@ public class ProblemDetailsHandlingAdvice extends ResponseEntityExceptionHandler
     @ExceptionHandler(AttributeDefinitionNotFoundException.class)
     public ProblemDetail handleAttributeDefinitionNotFound(AttributeDefinitionNotFoundException ex) {
         LOG.error("Attribute definition not found: {}", ex.getMessage(), ex);
-        return ProblemDetailExtended.fromErrorCode(ErrorCode.ATTRIBUTE_DEFINITION_NOT_FOUND, ex.getMessage(), null, null);
+        return ProblemDetailExtended
+                .fromErrorCode(ErrorCode.ATTRIBUTE_DEFINITION_NOT_FOUND, ex.getMessage(), null, null);
     }
 
     @ExceptionHandler(AttributeCallbackNotSupportedException.class)

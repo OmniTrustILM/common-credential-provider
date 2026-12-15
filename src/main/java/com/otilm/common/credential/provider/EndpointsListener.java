@@ -2,6 +2,9 @@ package com.otilm.common.credential.provider;
 
 import com.otilm.api.model.core.connector.EndpointDto;
 import com.otilm.api.model.core.connector.FunctionGroupCode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -9,10 +12,6 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Pattern;
 
 @Component
 public class EndpointsListener {
@@ -24,14 +23,16 @@ public class EndpointsListener {
     @EventListener
     public void handleContextRefresh(ContextRefreshedEvent event) {
         ApplicationContext applicationContext = event.getApplicationContext();
-        applicationContext.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class)
+        applicationContext
+                .getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class)
                 .getHandlerMethods()
-                .entrySet().stream()
+                .entrySet()
+                .stream()
                 .filter(e -> !e.getKey().getMethodsCondition().getMethods().isEmpty())
                 .forEach(e -> {
-                    LOGGER.info("{} {} {}", e.getKey().getMethodsCondition().getMethods(),
-                            e.getKey().getPatternValues(),
-                            e.getValue().getMethod().getName());
+                    LOGGER
+                            .info("{} {} {}", e.getKey().getMethodsCondition().getMethods(),
+                                    e.getKey().getPatternValues(), e.getValue().getMethod().getName());
 
                     EndpointDto endpoint = new EndpointDto();
                     endpoint.setMethod(e.getKey().getMethodsCondition().getMethods().iterator().next().name());
@@ -44,8 +45,6 @@ public class EndpointsListener {
     public List<EndpointDto> getEndpoints(FunctionGroupCode functionGroup) {
         Pattern regex = Pattern.compile("^/v\\d+/" + functionGroup.getCode() + "/.*");
 
-        return this.endpoints.stream()
-                .filter(e -> regex.matcher(e.getContext()).matches())
-                .toList();
+        return this.endpoints.stream().filter(e -> regex.matcher(e.getContext()).matches()).toList();
     }
 }

@@ -6,10 +6,9 @@ import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
 import com.otilm.common.credential.provider.secret.dao.repository.SecretRepository;
 import com.otilm.common.credential.provider.secret.service.impl.VaultAttributeServiceImpl;
+import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -32,9 +31,13 @@ class VaultAttributeServiceTest {
         Assertions.assertEquals(AttributeContentType.STRING, namespace.getContentType());
         Assertions.assertFalse(namespace.getProperties().isRequired(), "namespace attribute must be optional");
         Assertions.assertTrue(namespace.getProperties().isList(), "namespace must be a list");
-        Assertions.assertTrue(namespace.getProperties().isExtensibleList(), "operator must be able to add a new namespace");
+        Assertions
+                .assertTrue(namespace.getProperties().isExtensibleList(),
+                        "operator must be able to add a new namespace");
 
-        List<String> offered = namespace.getContent().stream()
+        List<String> offered = namespace
+                .getContent()
+                .stream()
                 .map(c -> ((StringAttributeContentV3) c).getData())
                 .toList();
         Assertions.assertEquals(List.of("team-a", "team-b"), offered);
@@ -47,16 +50,15 @@ class VaultAttributeServiceTest {
 
     @Test
     void namespaceAttributeDeclaresNoCallback() {
-        DataAttributeV3 namespace =
-                (DataAttributeV3) vaultAttributeService.listVaultAttributes().get(0);
-        Assertions.assertNull(namespace.getAttributeCallback(),
-                "data_namespace must declare no callback — options are baked extensible-list content");
+        DataAttributeV3 namespace = (DataAttributeV3) vaultAttributeService.listVaultAttributes().get(0);
+        Assertions
+                .assertNull(namespace.getAttributeCallback(),
+                        "data_namespace must declare no callback — options are baked extensible-list content");
     }
 
     @Test
     void listVaultAttributeDefinitions_hasNoResolvedContentAndDoesNotQueryNamespaces() {
-        DataAttributeV3 namespace =
-                (DataAttributeV3) vaultAttributeService.listVaultAttributeDefinitions().get(0);
+        DataAttributeV3 namespace = (DataAttributeV3) vaultAttributeService.listVaultAttributeDefinitions().get(0);
 
         Assertions.assertEquals(VaultAttributeServiceImpl.ATTRIBUTE_NAMESPACE, namespace.getName());
         Assertions.assertTrue(namespace.getProperties().isExtensibleList());

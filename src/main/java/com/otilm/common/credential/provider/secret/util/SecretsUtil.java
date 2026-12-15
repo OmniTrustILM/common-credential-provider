@@ -1,9 +1,12 @@
 package com.otilm.common.credential.provider.secret.util;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidAlgorithmParameterException;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.security.spec.InvalidKeySpecException;
+import java.util.Base64;
 import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
 import javax.crypto.IllegalBlockSizeException;
@@ -13,13 +16,9 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.InvalidAlgorithmParameterException;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.security.spec.InvalidKeySpecException;
-import java.util.Base64;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class SecretsUtil {
@@ -37,14 +36,17 @@ public class SecretsUtil {
 
     @Autowired
     public void setEncryptionKey(@Value("${secrets.encryption.key}") String key) {
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("ENCRYPTION_KEY must not be blank");
+        }
         this.encryptionKey = key;
     }
 
     /**
-     * Encrypts and encodes the given secret using AES/GCM/NoPadding algorithm with PBKDF2 key derivation.
-     * This provides authenticated encryption with associated data (AEAD).
+     * Encrypts and encodes the given secret using AES/GCM/NoPadding algorithm with PBKDF2 key derivation. This provides
+     * authenticated encryption with associated data (AEAD).
      *
-     * @param secret        the secret to encrypt and encode
+     * @param secret the secret to encrypt and encode
      * @param secretVersion the version of the encoding
      * @return the encrypted and encoded secret
      */
@@ -92,7 +94,6 @@ public class SecretsUtil {
         return encodeSecretStringV1(encryptedSecret, salt, iv, ITERATIONS);
     }
 
-
     public String decodeAndDecryptSecretString(String secret) {
         if (isSecretStringV1(secret)) {
             return decodeAndDecryptSecretStringV1(secret);
@@ -133,7 +134,8 @@ public class SecretsUtil {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Algorithm " + AEAD_ALGORITHM + " not found", e);
         } catch (BadPaddingException e) {
-            throw new IllegalStateException("Bad padding for " + AEAD_ALGORITHM + " - data may be corrupted or tampered", e);
+            throw new IllegalStateException(
+                    "Bad padding for " + AEAD_ALGORITHM + " - data may be corrupted or tampered", e);
         } catch (InvalidKeyException e) {
             throw new IllegalStateException("Invalid key provided for " + AEAD_ALGORITHM, e);
         } catch (InvalidAlgorithmParameterException e) {
@@ -142,25 +144,18 @@ public class SecretsUtil {
     }
 
     /**
-     * Encodes the secret value into string
-     * v1|secret|salt|iv|iterations
+     * Encodes the secret value into string v1|secret|salt|iv|iterations
      *
-     * @param secret     value to be encoded
-     * @param salt       used salt for key derivation
-     * @param iv         initialization vector for GCM
+     * @param secret value to be encoded
+     * @param salt used salt for key derivation
+     * @param iv initialization vector for GCM
      * @param iterations number of iterations
      * @return encoded string
      */
     private static String encodeSecretStringV1(byte[] secret, byte[] salt, byte[] iv, int iterations) {
-        return SecretEncodingVersion.V1.getVersion() +
-                "|" +
-                Base64.getEncoder().encodeToString(secret) +
-                "|" +
-                Base64.getEncoder().encodeToString(salt) +
-                "|" +
-                Base64.getEncoder().encodeToString(iv) +
-                "|" +
-                iterations;
+        return SecretEncodingVersion.V1.getVersion() + "|" + Base64.getEncoder().encodeToString(secret) + "|"
+                + Base64.getEncoder().encodeToString(salt) + "|" + Base64.getEncoder().encodeToString(iv) + "|"
+                + iterations;
     }
 
     private static boolean isSecretStringV1(String secret) {
@@ -171,7 +166,7 @@ public class SecretsUtil {
     /**
      * Derives an AES key from the password using PBKDF2
      *
-     * @param salt       the salt for key derivation
+     * @param salt the salt for key derivation
      * @param iterations the number of iterations for PBKDF2
      * @return the derived SecretKey
      */

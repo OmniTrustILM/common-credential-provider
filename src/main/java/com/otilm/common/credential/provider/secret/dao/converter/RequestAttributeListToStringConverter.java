@@ -1,15 +1,14 @@
 package com.otilm.common.credential.provider.secret.dao.converter;
 
-import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.otilm.api.model.client.attribute.RequestAttribute;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 @Component
 @Converter

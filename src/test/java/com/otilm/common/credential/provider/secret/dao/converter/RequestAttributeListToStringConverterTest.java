@@ -1,26 +1,27 @@
 package com.otilm.common.credential.provider.secret.dao.converter;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.otilm.api.model.client.attribute.RequestAttribute;
 import com.otilm.api.model.client.attribute.RequestAttributeV2;
 import com.otilm.api.model.common.attribute.v2.content.StringAttributeContentV2;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Test class for RequestAttributeListToStringConverter to verify conversion logic
- * and edge cases when data is null.
+ * Test class for RequestAttributeListToStringConverter to verify conversion logic and edge cases when data is null.
  */
 class RequestAttributeListToStringConverterTest {
 
@@ -41,7 +42,8 @@ class RequestAttributeListToStringConverterTest {
     @ParameterizedTest
     @MethodSource("databaseColumnAndRoundTripCases")
     @DisplayName("convertToDatabaseColumn should handle null, empty, and populated lists")
-    void testConvertToDatabaseColumnCases(List<RequestAttribute> input, boolean expectNull, List<String> expectedNames) throws JsonProcessingException {
+    void testConvertToDatabaseColumnCases(List<RequestAttribute> input, boolean expectNull, List<String> expectedNames)
+            throws JsonProcessingException {
         String result = converter.convertToDatabaseColumn(input);
 
         if (expectNull) {
@@ -51,10 +53,9 @@ class RequestAttributeListToStringConverterTest {
 
         assertNotNull(result, "Result should not be null");
         if (input != null && input.isEmpty()) {
-            List<RequestAttribute> deserializedList = objectMapper.readValue(
-                    result,
-                    objectMapper.getTypeFactory().constructCollectionType(List.class, RequestAttribute.class)
-            );
+            List<RequestAttribute> deserializedList = objectMapper
+                    .readValue(result,
+                            objectMapper.getTypeFactory().constructCollectionType(List.class, RequestAttribute.class));
             assertTrue(deserializedList.isEmpty(), "Deserialized list should be empty");
             return;
         }
@@ -114,27 +115,22 @@ class RequestAttributeListToStringConverterTest {
         RequestAttributeV2 attribute2 = buildAttribute(ATTRIBUTE1_UUID, "attribute1", "value1");
         RequestAttributeV2 attribute3 = buildAttribute(ATTRIBUTE2_UUID, "attribute2", "value2");
 
-        return Stream.of(
-                Arguments.of(null, true, List.of()),
-                Arguments.of(new ArrayList<RequestAttribute>(), false, List.of()),
-                Arguments.of(List.of(attribute1), false, List.of("testAttribute")),
-                Arguments.of(List.of(attribute2, attribute3), false, List.of("attribute1", "attribute2"))
-        );
+        return Stream
+                .of(Arguments.of(null, true, List.of()),
+                        Arguments.of(new ArrayList<RequestAttribute>(), false, List.of()),
+                        Arguments.of(List.of(attribute1), false, List.of("testAttribute")),
+                        Arguments.of(List.of(attribute2, attribute3), false, List.of("attribute1", "attribute2")));
     }
 
     private static Stream<Arguments> entityAttributeCases() {
         String singleJson = "[{\"uuid\":\"1b6c48ad-c1c7-4c82-91ef-3e61bc9f52ac\",\"name\":\"testAttribute\"}]";
-        String multipleJson = "[" +
-                "{\"uuid\":\"1b6c48ad-c1c7-4c82-91ef-3e61bc9f52ac\",\"name\":\"attribute1\"}," +
-                "{\"uuid\":\"9379ca2c-aa51-42c8-8afd-2a2d16c99c56\",\"name\":\"attribute2\"}" +
-                "]";
+        String multipleJson = "[" + "{\"uuid\":\"1b6c48ad-c1c7-4c82-91ef-3e61bc9f52ac\",\"name\":\"attribute1\"},"
+                + "{\"uuid\":\"9379ca2c-aa51-42c8-8afd-2a2d16c99c56\",\"name\":\"attribute2\"}" + "]";
 
-        return Stream.of(
-                Arguments.of(null, true, List.of()),
-                Arguments.of("[]", false, List.of()),
-                Arguments.of(singleJson, false, List.of("testAttribute")),
-                Arguments.of(multipleJson, false, List.of("attribute1", "attribute2"))
-        );
+        return Stream
+                .of(Arguments.of(null, true, List.of()), Arguments.of("[]", false, List.of()),
+                        Arguments.of(singleJson, false, List.of("testAttribute")),
+                        Arguments.of(multipleJson, false, List.of("attribute1", "attribute2")));
     }
 
     private static RequestAttributeV2 buildAttribute(UUID uuid, String name, String value) {

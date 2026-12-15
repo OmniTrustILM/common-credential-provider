@@ -1,0 +1,143 @@
+apiVersion: catalog.otilm.com/v1
+kind: Connector
+metadata:
+  id: common-credential-provider
+  name: Common Credential Provider
+  description: Provides the basic credential kinds (username and password, API key, software key store) and stores ILM secrets, encrypted and versioned, in namespaced vaults backed by its own database.
+  vendor: OmniTrust
+  license: Apache-2.0
+  owner: { team: OmniTrustILM/connectors }
+  support: official
+  keywords: [credential, secret, vault, keystore, apikey]
+  lifecycle: active
+  repository: https://github.com/OmniTrustILM/common-credential-provider
+spec:
+  capabilities:
+    v1:
+      functionGroups:
+        - code: credentialProvider
+          kinds:
+            - ApiKey
+            - Basic
+            - SoftKeyStore
+    v2:
+      interfaces:
+        - code: attributes
+          version: v2
+          features: []
+        - code: health
+          version: v2
+          features: []
+        - code: info
+          version: v2
+          features: []
+        - code: metrics
+          version: v1
+          features:
+            - openMetrics
+        - code: secret
+          version: v1
+          features: []
+  compatibility:
+    platform: "^2.21.0"
+    operator: "^1.0.0"
+    architectures: [amd64, arm64]
+  registration:
+    defaultName: Common-Credential-Provider
+    authTypes: [none]
+  requirements:
+    database: true
+  operations:
+    multipleReplicas: true
+    rollout: recreate
+    upgrade: unattended
+    durableSecrets: [ENCRYPTION_KEY]
+  sizing:
+    basis: estimated
+    replicas: { minimum: 1, highAvailability: 2 }
+    containers:
+      - name: connector
+        requests: { cpu: 100m, memory: 270M }
+    database: { initial: 128Mi }
+    scalesWith: Number of stored secret versions
+    notes: "Estimated, not measured. The database figure assumes about 10,000 stored secret versions of up to 4 KiB each, encrypted content, attributes and primary-key index included; key stores and large generic secrets take more per version. Credentials are stored by ILM Core, not here."
+  docs: { path: docs/site }
+  deployment:
+    kubernetes:
+      image: hub.omnitrustregistry.com/ilm/common-credential-provider
+      chart:
+        name: common-credential-provider
+        path: deploy/charts/common-credential-provider
+      operator:
+        manifest: deploy/operator/common-credential-provider.connector.yaml
+      port: 8080
+      parameters:
+        - name: JDBC_URL
+          title: Database JDBC URL
+          description: JDBC URL of the PostgreSQL database, for example jdbc:postgresql://postgres:5432/ilmdb?characterEncoding=UTF-8. The chart builds it from its database values.
+          type: string
+          required: true
+          secret: false
+          advanced: false
+          bind: { env: JDBC_URL }
+        - name: JDBC_USERNAME
+          title: Database user
+          description: Database user. Read from the Secret the chart creates from its database values, or from the Secret named by existingSecret.
+          type: string
+          required: true
+          secret: true
+          advanced: false
+          bind: { secretRef: { name: common-credential-provider-secret, key: username } }
+        - name: JDBC_PASSWORD
+          title: Database password
+          description: Database password. Read from the Secret the chart creates from its database values, or from the Secret named by existingSecret.
+          type: string
+          required: true
+          secret: true
+          advanced: false
+          bind: { secretRef: { name: common-credential-provider-secret, key: password } }
+        - name: ENCRYPTION_KEY
+          title: Encryption key
+          description: Passphrase from which the key that encrypts stored secrets is derived; any strong string. Set it before the first start and never change it, or stored secrets become unreadable. Without it the connector uses a built-in default that is public. With the chart, name the Secret in encryptionKey.existingSecret.
+          type: string
+          required: true
+          secret: true
+          advanced: false
+          bind: { secretRef: { name: common-credential-provider-encryption, key: ENCRYPTION_KEY } }
+        - name: DB_SCHEMA
+          title: Database schema
+          description: Database schema the connector creates, migrates and uses.
+          type: string
+          default: common_secret
+          required: false
+          secret: false
+          advanced: true
+          bind: { env: DB_SCHEMA }
+        - name: PORT
+          title: Listen port
+          description: Port the connector listens on. Keep it equal to the Service port.
+          type: integer
+          default: 8080
+          required: false
+          secret: false
+          advanced: true
+          bind: { env: PORT }
+        - name: JAVA_OPTS
+          title: Java options
+          description: Options passed to the Java virtual machine, for example -Xmx256m.
+          type: string
+          default: ""
+          required: false
+          secret: false
+          advanced: true
+          bind: { env: JAVA_OPTS }
+        - name: INCLUDE_ERROR
+          title: Include error messages
+          description: "Whether Spring Boot's fallback error response carries the exception message: always, never or on_param (only when the request asks for it). Error responses from the connector's own exception handlers carry the message regardless."
+          type: enum
+          default: always
+          allowedValues: [always, never, on_param]
+          required: false
+          secret: false
+          advanced: true
+          bind: { env: INCLUDE_ERROR }

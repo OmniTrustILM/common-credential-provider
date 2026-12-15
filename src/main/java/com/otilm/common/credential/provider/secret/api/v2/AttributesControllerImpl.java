@@ -7,10 +7,9 @@ import com.otilm.api.model.client.connector.v2.attribute.AttributeDefinitionsDto
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
 import com.otilm.common.credential.provider.ConnectorV2Api;
 import com.otilm.common.credential.provider.secret.service.SecretProviderAttributesService;
-import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController("attributesControllerV2")
 @ConnectorV2Api
