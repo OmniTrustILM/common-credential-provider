@@ -56,6 +56,8 @@ Always make sure you save the `values.yaml` and all `--set` and `--set-file` opt
 > **Warning**
 > Be sure that you always save your previous configuration!
 
+When upgrading from 1.4.x, first stop every 1.4.x pod and wait until they are gone, as described in the [upgrade notes](https://github.com/OmniTrustILM/common-credential-provider/blob/main/docs/site/deployment.md#upgrade-notes).
+
 For upgrading the installation, update your configuration and run:
 ```bash
 helm upgrade --namespace ilm --version <version> -f values.yaml --set existingSecret=ccp-database ilm-common-credential-provider oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
@@ -79,7 +81,7 @@ Global values are used to define common parameters for the chart and all its sub
 
 | Parameter                                 | Default value          | Description                                                        |
 |-------------------------------------------|------------------------|--------------------------------------------------------------------|
-| global.replicaCount                       | `1`                    | Number of replicas for the application                             |
+| global.replicaCount                       | `""`                   | Number of replicas for the application; overrides `replicaCount`   |
 | global.image.registry                     | `""`                   | Global docker registry name                                        |
 | global.image.repository                   | `""`                   | Global docker image repository name                                |
 | global.image.pullSecrets                  | `[]`                   | Global array of secret names for image pull                        |

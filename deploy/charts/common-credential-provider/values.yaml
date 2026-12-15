@@ -21,7 +21,8 @@ nameOverride: common-credential-provider
 fullnameOverride: ""
 
 global:
-  replicaCount: 1
+  # overrides replicaCount when set
+  replicaCount: ""
   image:
     registry: ""
     repository: ""
@@ -82,12 +83,6 @@ global:
     # list of secrets to be added as environment variables
     secrets: []
 
-autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 100
-  targetCPUUtilizationPercentage: 80
-  # targetMemoryUtilizationPercentage: 80
 replicaCount: 1
 
 database:
