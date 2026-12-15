@@ -125,6 +125,17 @@ class AttributeServiceTest {
     }
 
     @Test
+    void testValidateSoftKeyStoreAttributes_UnreadablePkcs12_ReportsErrorMessage() {
+        List<RequestAttribute> attributes = createKeyStoreAttributesWithInvalidContent();
+        ((RequestAttributeV2) attributes.get(0)).setContent(List.of(new StringAttributeContentV2("PKCS12")));
+
+        ValidationException e = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> attributeService.validateAttributes("SoftKeyStore", attributes));
+        Assertions.assertNotNull(e.getErrors().get(0).getErrorDescription());
+    }
+
+    @Test
     void testValidateSoftKeyStoreAttributes_WrongPassword_ThrowsValidationException() {
         List<RequestAttribute> attributes = createKeyStoreAttributesWithWrongPassword();
 

@@ -232,8 +232,9 @@ public class AttributeServiceImpl implements AttributeService {
             logger.info("Key store attribute successfully validated. Given key store contains: {}", keyStore.aliases());
 
         } catch (Exception e) {
-            logger.error(e.getMessage(), e);
-            throw new ValidationException(ValidationError.create(e.getMessage()));
+            String message = errorMessage("key store", e);
+            logger.error(message, e);
+            throw new ValidationException(ValidationError.create(message));
         }
 
         try {
@@ -274,11 +275,19 @@ public class AttributeServiceImpl implements AttributeService {
                         ValidationError.create("All attributes required for truststore must be provided"));
             }
         } catch (Exception e) {
-            logger.error(e.getMessage(), e);
-            throw new ValidationException(ValidationError.create(e.getMessage()));
+            String message = errorMessage("trust store", e);
+            logger.error(message, e);
+            throw new ValidationException(ValidationError.create(message));
         }
 
         return true;
+    }
+
+    /** Some key store errors carry no message; name the store so the response still says what failed. */
+    private static String errorMessage(String store, Exception e) {
+        return e.getMessage() != null
+                ? e.getMessage()
+                : "The " + store + " cannot be opened with the given type and password";
     }
 
     private List<BaseAttribute> getBasicAttributes() {
