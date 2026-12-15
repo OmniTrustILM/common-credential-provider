@@ -151,6 +151,22 @@ class AttributeServiceTest {
                         () -> attributeService.validateAttributes("SoftKeyStore", attributes));
     }
 
+    @Test
+    void testValidateSoftKeyStoreAttributes_ValidTrustStore_Passes() {
+        List<RequestAttribute> attributes = createKeyStoreWithTrustStoreAttributes(KEYSTORE_PASSWORD);
+
+        Assertions.assertTrue(attributeService.validateAttributes("SoftKeyStore", attributes));
+    }
+
+    @Test
+    void testValidateSoftKeyStoreAttributes_BlankTrustStorePassword_ThrowsValidationException() {
+        List<RequestAttribute> attributes = createKeyStoreWithTrustStoreAttributes(" ");
+
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> attributeService.validateAttributes("SoftKeyStore", attributes));
+    }
+
     private List<RequestAttribute> createValidKeyStoreAttributes() {
         RequestAttributeV2 keyStoreType = new RequestAttributeV2();
         keyStoreType.setUuid(UUID.fromString("e334e055-900e-43f1-aedc-54e837028de0"));
@@ -263,6 +279,33 @@ class AttributeServiceTest {
         trustStoreType.setContent(List.of(new StringAttributeContentV2(KEYSTORE_TYPE)));
 
         attrs.add(trustStoreType);
+        return attrs;
+    }
+
+    private List<RequestAttribute> createKeyStoreWithTrustStoreAttributes(String trustStorePasswordValue) {
+        List<RequestAttribute> attrs = new java.util.ArrayList<>(createKeyStoreWithPartialTrustStoreAttributes());
+
+        FileAttributeContentData trustStoreData = new FileAttributeContentData();
+        trustStoreData.setContent(validKeyStoreBase64);
+        trustStoreData.setFileName(KEYSTORE_TYPE);
+        trustStoreData.setMimeType("application/octet-stream");
+        FileAttributeContentV2 trustStoreContent = new FileAttributeContentV2();
+        trustStoreContent.setData(trustStoreData);
+
+        RequestAttributeV2 trustStore = new RequestAttributeV2();
+        trustStore.setUuid(UUID.randomUUID());
+        trustStore.setName("trustStore");
+        trustStore.setContent(List.of(trustStoreContent));
+
+        RequestAttributeV2 trustStorePassword = new RequestAttributeV2();
+        trustStorePassword.setUuid(UUID.randomUUID());
+        trustStorePassword.setName("trustStorePassword");
+        trustStorePassword
+                .setContent(List
+                        .of(new SecretAttributeContentV2("", new SecretAttributeContentData(trustStorePasswordValue))));
+
+        attrs.add(trustStore);
+        attrs.add(trustStorePassword);
         return attrs;
     }
 }
