@@ -107,7 +107,8 @@ image:
   tag: develop-latest
   # the digest to be used instead of the tag
   digest: ""
-  pullPolicy: IfNotPresent
+  # Always, so a moved tag such as develop-latest is pulled again
+  pullPolicy: Always
   # array of secret names
   pullSecrets: []
   # custom command and args

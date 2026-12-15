@@ -28,12 +28,13 @@ public interface SecretRepository extends JpaRepository<Secret, SecretCompositeI
             @Param("name") String name, @Param("secretType") SecretType secretType, @Param("version") int version);
 
     /**
-     * Locks the first version of a secret (SELECT FOR UPDATE). Every update of the secret locks this same row, so
-     * concurrent updates run one after another. Call with {@code PageRequest.of(0, 1)}.
+     * Locks the first version of a secret (SELECT FOR UPDATE) and returns its version number. Every update and delete
+     * of the secret locks this same row, so they run one after another. Only the version is selected, so the encrypted
+     * content is not read. Call with {@code PageRequest.of(0, 1)}.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT s FROM Secret s WHERE s.id.namespace = :namespace AND s.id.name = :name AND s.id.secretType = :secretType ORDER BY s.id.version ASC")
-    List<Secret> lockFirstVersion(@Param("namespace") String namespace, @Param("name") String name,
+    @Query("SELECT s.id.version FROM Secret s WHERE s.id.namespace = :namespace AND s.id.name = :name AND s.id.secretType = :secretType ORDER BY s.id.version ASC")
+    List<Integer> lockFirstVersion(@Param("namespace") String namespace, @Param("name") String name,
             @Param("secretType") SecretType secretType, Pageable pageable);
 
     @Query("SELECT MAX(s.id.version) FROM Secret s WHERE s.id.namespace = :namespace AND s.id.name = :name AND s.id.secretType = :secretType")

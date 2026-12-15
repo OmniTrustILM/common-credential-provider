@@ -120,7 +120,7 @@ The following values may be configured:
 | image.name                                   | `common-credential-provider` | Docker image name                                                                                                      |
 | image.tag                                    | `develop-latest`                        | Docker image tag                                                                                                       |
 | image.digest                                 | `""`                                    | Docker image digest, will override tag if specified                                                                    |
-| image.pullPolicy                             | `IfNotPresent`                          | Image pull policy                                                                                                      |
+| image.pullPolicy                             | `Always`                                | Image pull policy                                                                                                      |
 | image.pullSecrets                            | `[]`                                    | Array of secret names for image pull                                                                                   |
 | image.command                                | `[]`                                    | Override the default command                                                                                           |
 | image.args                                   | `[]`                                    | Override the default args                                                                                              |

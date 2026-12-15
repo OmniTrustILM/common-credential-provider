@@ -7,6 +7,7 @@ metadata:
   annotations:
     "helm.sh/hook": test
 spec:
+  {{- include "common-credential-provider.curl.imagePullSecrets" . | indent 2 }}
   containers:
     - name: curl
       image: {{ include "common-credential-provider.curl.image" . }}

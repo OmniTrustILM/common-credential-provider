@@ -83,6 +83,13 @@ Return the image pull secret names
 {{- end -}}
 
 {{/*
+Return the image pull secret names of the curl image
+*/}}
+{{- define "common-credential-provider.curl.imagePullSecrets" -}}
+{{ include "ilm-lib.images.pullSecrets" (dict "images" (list .Values.curl.image) "global" .Values.global) }}
+{{- end -}}
+
+{{/*
 Retun the ephemeral volume configuration
 */}}
 {{- define "common-credential-provider.ephemeralVolume" -}}
