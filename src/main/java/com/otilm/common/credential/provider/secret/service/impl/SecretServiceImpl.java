@@ -14,18 +14,17 @@ import com.otilm.api.model.connector.secrets.UpdateSecretRequestDto;
 import com.otilm.common.credential.provider.secret.dao.entity.Secret;
 import com.otilm.common.credential.provider.secret.dao.entity.SecretCompositeId;
 import com.otilm.common.credential.provider.secret.dao.repository.SecretRepository;
-import com.otilm.common.credential.provider.secret.service.SecretService;
 import com.otilm.common.credential.provider.secret.mapper.SecretMapper;
+import com.otilm.common.credential.provider.secret.service.SecretService;
 import com.otilm.core.util.AttributeDefinitionUtils;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @Slf4j
@@ -63,7 +62,8 @@ public class SecretServiceImpl implements SecretService {
 
     @Override
     @Transactional(readOnly = true)
-    public SecretContentResponseDto getSecretContent(SecretRequestDto request, String version) throws NotFoundException {
+    public SecretContentResponseDto getSecretContent(SecretRequestDto request, String version)
+            throws NotFoundException {
         String name = request.getName();
         SecretType secretType = request.getType();
 
@@ -78,12 +78,15 @@ public class SecretServiceImpl implements SecretService {
                 throw new NotFoundException(Secret.class, formatSecretKey(namespace, name, secretType, version));
             }
             log.debug("Getting content of secret {}/{}/{}", name, secretType, version);
-            entity = secretRepository.findByNamespaceAndNameAndSecretTypeAndVersion(namespace, name, secretType, numericVersion)
-                    .orElseThrow(() -> new NotFoundException(Secret.class, formatSecretKey(namespace, name, secretType, String.valueOf(numericVersion))));
+            entity = secretRepository
+                    .findByNamespaceAndNameAndSecretTypeAndVersion(namespace, name, secretType, numericVersion)
+                    .orElseThrow(() -> new NotFoundException(Secret.class,
+                            formatSecretKey(namespace, name, secretType, String.valueOf(numericVersion))));
         } else {
             version = "latest";
             log.debug("Getting content of secret {}/{}/latest", name, secretType);
-            var allVersions = secretRepository.findByNamespaceAndNameAndSecretTypeOrderByVersionDesc(namespace, name, secretType);
+            var allVersions = secretRepository
+                    .findByNamespaceAndNameAndSecretTypeOrderByVersionDesc(namespace, name, secretType);
             if (allVersions.isEmpty()) {
                 throw new NotFoundException(Secret.class, formatSecretKey(namespace, name, secretType));
             }
@@ -102,17 +105,17 @@ public class SecretServiceImpl implements SecretService {
         SecretType secretType = request.getSecret().getType();
         log.debug("Updating secret {}/{}", name, secretType);
 
-        // Get the latest version with pessimistic locking (SELECT FOR UPDATE) to prevent race conditions.
-        // This ensures that between reading the latest version and creating the new version,
-        // no other transaction can create a duplicate secret with the same name, secret type and version.
+        // Lock the secret before reading its latest version, so concurrent updates cannot pick the same new version.
         String namespace = resolveNamespace(request.getVaultAttributes());
-        Secret latestSecret = secretRepository.findLatestVersionForUpdate(namespace, name, secretType, PageRequest.of(0, 1))
-                .stream().findFirst()
+        lockSecret(namespace, name, secretType);
+        int latestVersion = secretRepository
+                .findLatestVersion(namespace, name, secretType)
                 .orElseThrow(() -> new NotFoundException(Secret.class, formatSecretKey(namespace, name, secretType)));
 
         // Create a new entity with an incremented version, in the same scope.
-        Secret newEntity = Secret.builder()
-                .id(new SecretCompositeId(namespace, name, secretType, latestSecret.getId().getVersion()))
+        Secret newEntity = Secret
+                .builder()
+                .id(new SecretCompositeId(namespace, name, secretType, latestVersion))
                 .secretContent(request.getSecret())
                 .vaultAttributes(request.getVaultAttributes())
                 .secretAttributes(request.getSecretAttributes())
@@ -133,14 +136,17 @@ public class SecretServiceImpl implements SecretService {
         SecretType secretType = request.getType();
         log.debug("Deleting secret {}/{}", name, secretType);
 
+        // Take the update lock first, so the delete also removes a version a concurrent update has just committed.
         String namespace = resolveNamespace(request.getVaultAttributes());
+        lockSecret(namespace, name, secretType);
         long deleted = secretRepository.deleteByNamespaceAndNameAndSecretType(namespace, name, secretType);
-        if (deleted > 0) {
-            log.debug("Deleted {} versions of secret {}/{}", deleted, name, secretType);
-            return;
-        }
+        log.debug("Deleted {} versions of secret {}/{}", deleted, name, secretType);
+    }
 
-        throw new NotFoundException(Secret.class, formatSecretKey(namespace, name, secretType));
+    private void lockSecret(String namespace, String name, SecretType secretType) throws NotFoundException {
+        if (secretRepository.lockFirstVersion(namespace, name, secretType, PageRequest.of(0, 1)).isEmpty()) {
+            throw new NotFoundException(Secret.class, formatSecretKey(namespace, name, secretType));
+        }
     }
 
     @Override
@@ -162,23 +168,26 @@ public class SecretServiceImpl implements SecretService {
     }
 
     /**
-     * Resolves the scope from the vault-instance namespace attribute. Returns "" (the root scope)
-     * when no namespace is configured; trims so incidental whitespace can't split a scope.
+     * Resolves the scope from the vault-instance namespace attribute. Returns "" (the root scope) when no namespace is
+     * configured; trims so incidental whitespace can't split a scope.
      */
     private static String resolveNamespace(List<RequestAttribute> vaultAttributes) {
         if (vaultAttributes == null || vaultAttributes.isEmpty()) {
             return "";
         }
-        List<StringAttributeContentV3> content = AttributeDefinitionUtils.getAttributeContentValue(
-                VaultAttributeServiceImpl.ATTRIBUTE_NAMESPACE, vaultAttributes, StringAttributeContentV3.class);
+        List<StringAttributeContentV3> content = AttributeDefinitionUtils
+                .getAttributeContentValue(VaultAttributeServiceImpl.ATTRIBUTE_NAMESPACE, vaultAttributes,
+                        StringAttributeContentV3.class);
         if (content == null || content.isEmpty() || content.get(0) == null) {
             return "";
         }
         return StringUtils.trimToEmpty(content.get(0).getData());
     }
 
-    private void ensureSecretDoesNotExist(String namespace, String name, SecretType secretType) throws AlreadyExistException {
-        var existingVersions = secretRepository.findByNamespaceAndNameAndSecretTypeOrderByVersionDesc(namespace, name, secretType);
+    private void ensureSecretDoesNotExist(String namespace, String name, SecretType secretType)
+            throws AlreadyExistException {
+        var existingVersions = secretRepository
+                .findByNamespaceAndNameAndSecretTypeOrderByVersionDesc(namespace, name, secretType);
         if (!existingVersions.isEmpty()) {
             throw new AlreadyExistException(Secret.class, formatSecretKey(namespace, name, secretType));
         }

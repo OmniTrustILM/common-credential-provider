@@ -1,14 +1,16 @@
 package com.otilm.common.credential.provider.api.v2;
 
 import com.otilm.api.interfaces.connector.common.v2.InfoController;
-import com.otilm.api.model.client.connector.v2.*;
-import com.otilm.common.credential.provider.Application;
+import com.otilm.api.model.client.connector.v2.ConnectorInfo;
+import com.otilm.api.model.client.connector.v2.ConnectorInterface;
+import com.otilm.api.model.client.connector.v2.ConnectorInterfaceInfo;
+import com.otilm.api.model.client.connector.v2.FeatureFlag;
+import com.otilm.api.model.client.connector.v2.InfoResponse;
 import com.otilm.common.credential.provider.ConnectorV2Api;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController("infoControllerV2")
 @ConnectorV2Api
@@ -24,7 +26,7 @@ public class InfoControllerImpl implements InfoController {
     @Override
     public InfoResponse getConnectorInfo() {
         ConnectorInfo connectorInfo = new ConnectorInfo();
-        connectorInfo.setId(Application.class.getPackageName());
+        connectorInfo.setId("common-credential-provider");
         connectorInfo.setName("Common Credential Provider");
         connectorInfo.setVersion(buildProperties.getVersion());
 
@@ -44,7 +46,6 @@ public class InfoControllerImpl implements InfoController {
         ConnectorInterfaceInfo connectorInterfaceInfoSecret = new ConnectorInterfaceInfo();
         connectorInterfaceInfoSecret.setCode(ConnectorInterface.SECRET);
         connectorInterfaceInfoSecret.setVersion("v1");
-        connectorInterfaceInfoSecret.setFeatures(List.of(FeatureFlag.STATELESS));
 
         ConnectorInterfaceInfo connectorInterfaceInfoAttributes = new ConnectorInterfaceInfo();
         connectorInterfaceInfoAttributes.setCode(ConnectorInterface.ATTRIBUTES);
@@ -52,12 +53,10 @@ public class InfoControllerImpl implements InfoController {
 
         InfoResponse infoResponse = new InfoResponse();
         infoResponse.setConnector(connectorInfo);
-        infoResponse.setInterfaces(List.of(
-                connectorInterfaceInfo,
-                connectorInterfaceInfoHealth,
-                connectorInterfaceInfoMetrics,
-                connectorInterfaceInfoAttributes,
-                connectorInterfaceInfoSecret));
+        infoResponse
+                .setInterfaces(List
+                        .of(connectorInterfaceInfo, connectorInterfaceInfoHealth, connectorInterfaceInfoMetrics,
+                                connectorInterfaceInfoAttributes, connectorInterfaceInfoSecret));
 
         return infoResponse;
     }

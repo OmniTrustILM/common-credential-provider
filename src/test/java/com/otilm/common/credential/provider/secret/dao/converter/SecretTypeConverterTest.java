@@ -2,11 +2,10 @@ package com.otilm.common.credential.provider.secret.dao.converter;
 
 import com.otilm.api.model.connector.secrets.SecretType;
 import com.otilm.common.credential.provider.secret.api.SecretTypeConverter;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
-
 import java.util.Arrays;
 import java.util.List;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 class SecretTypeConverterTest {
 

@@ -11,8 +11,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
 /**
- * Guards against a package move silently dropping controllers from LoggingAdvice's
- * {@code within(...)} pointcut: if a controller is advised it is an AOP proxy.
+ * Guards against a package move silently dropping controllers from LoggingAdvice's {@code within(...)} pointcut: if a
+ * controller is advised it is an AOP proxy.
  */
 @SpringBootTest
 @Import(BuildInfoTestConfig.class)
@@ -29,11 +29,11 @@ class LoggingAdviceCoverageTest {
 
     @Test
     void ngControllersAreAdvisedByLoggingAdvice() {
-        Assertions.assertTrue(AopUtils.isAopProxy(secretController),
-                "SecretController must be advised by LoggingAdvice");
-        Assertions.assertTrue(AopUtils.isAopProxy(vaultController),
-                "VaultController must be advised by LoggingAdvice");
-        Assertions.assertTrue(AopUtils.isAopProxy(attributesController),
-                "AttributesController must be advised by LoggingAdvice");
+        Assertions
+                .assertTrue(AopUtils.isAopProxy(secretController), "SecretController must be advised by LoggingAdvice");
+        Assertions.assertTrue(AopUtils.isAopProxy(vaultController), "VaultController must be advised by LoggingAdvice");
+        Assertions
+                .assertTrue(AopUtils.isAopProxy(attributesController),
+                        "AttributesController must be advised by LoggingAdvice");
     }
 }

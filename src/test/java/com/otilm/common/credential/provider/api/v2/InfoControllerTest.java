@@ -1,13 +1,15 @@
 package com.otilm.common.credential.provider.api.v2;
 
-import com.otilm.api.model.client.connector.v2.*;
+import com.otilm.api.model.client.connector.v2.ConnectorInterface;
+import com.otilm.api.model.client.connector.v2.InfoResponse;
+import java.util.Properties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.info.BuildProperties;
 
-import java.util.Properties;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InfoControllerTest {
 
@@ -27,14 +29,16 @@ class InfoControllerTest {
 
         assertNotNull(response);
         assertNotNull(response.getConnector());
-        assertEquals("com.otilm.common.credential.provider", response.getConnector().getId());
+        assertEquals("common-credential-provider", response.getConnector().getId());
     }
 
     @Test
     void testGetConnectorInfo_AdvertisesAttributesV2() {
         InfoResponse response = infoController.getConnectorInfo();
 
-        boolean advertisesAttributesV2 = response.getInterfaces().stream()
+        boolean advertisesAttributesV2 = response
+                .getInterfaces()
+                .stream()
                 .anyMatch(i -> i.getCode() == ConnectorInterface.ATTRIBUTES && "v2".equals(i.getVersion()));
         assertTrue(advertisesAttributesV2, "connector must advertise ATTRIBUTES at version v2");
     }

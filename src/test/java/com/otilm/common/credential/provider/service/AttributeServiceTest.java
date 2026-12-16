@@ -11,14 +11,6 @@ import com.otilm.api.model.common.attribute.v2.content.SecretAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.StringAttributeContentV2;
 import com.otilm.common.credential.provider.BuildInfoTestConfig;
 import com.otilm.common.credential.provider.KeyStoreTest;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +23,13 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 @SpringBootTest
 @Import(BuildInfoTestConfig.class)
@@ -64,7 +63,9 @@ class AttributeServiceTest {
 
         RequestAttributeV2 apiKey = new RequestAttributeV2();
         apiKey.setUuid(UUID.fromString("9379ca2c-aa51-42c8-8afd-2a2d16c99c56"));
-        apiKey.setContent(List.of(new SecretAttributeContentV2("", new SecretAttributeContentData("ASufvjhFUtydFDFA"))));
+        apiKey
+                .setContent(
+                        List.of(new SecretAttributeContentV2("", new SecretAttributeContentData("ASufvjhFUtydFDFA"))));
         apiKey.setName("apiKey");
 
         attributesApiKey = List.of(apiKey);
@@ -111,39 +112,70 @@ class AttributeServiceTest {
 
     @Test
     void testValidateAttributes_Fail() {
-        Assertions.assertThrows(ValidationException.class, () -> attributeService.validateAttributes("default",null));
+        Assertions.assertThrows(ValidationException.class, () -> attributeService.validateAttributes("default", null));
     }
 
     @Test
     void testValidateSoftKeyStoreAttributes_InvalidKeyStoreContent_ThrowsValidationException() {
         List<RequestAttribute> attributes = createKeyStoreAttributesWithInvalidContent();
 
-        Assertions.assertThrows(ValidationException.class, () ->
-                attributeService.validateAttributes("SoftKeyStore", attributes));
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> attributeService.validateAttributes("SoftKeyStore", attributes));
+    }
+
+    @Test
+    void testValidateSoftKeyStoreAttributes_UnreadablePkcs12_ReportsErrorMessage() {
+        List<RequestAttribute> attributes = createKeyStoreAttributesWithInvalidContent();
+        ((RequestAttributeV2) attributes.get(0)).setContent(List.of(new StringAttributeContentV2("PKCS12")));
+
+        ValidationException e = Assertions
+                .assertThrows(ValidationException.class,
+                        () -> attributeService.validateAttributes("SoftKeyStore", attributes));
+        Assertions.assertNotNull(e.getErrors().get(0).getErrorDescription());
     }
 
     @Test
     void testValidateSoftKeyStoreAttributes_WrongPassword_ThrowsValidationException() {
         List<RequestAttribute> attributes = createKeyStoreAttributesWithWrongPassword();
 
-        Assertions.assertThrows(ValidationException.class, () ->
-                attributeService.validateAttributes("SoftKeyStore", attributes));
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> attributeService.validateAttributes("SoftKeyStore", attributes));
     }
 
     @Test
     void testValidateSoftKeyStoreAttributes_InvalidKeyStoreType_ThrowsValidationException() {
         List<RequestAttribute> attributes = createKeyStoreAttributesWithInvalidType();
 
-        Assertions.assertThrows(ValidationException.class, () ->
-                attributeService.validateAttributes("SoftKeyStore", attributes));
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> attributeService.validateAttributes("SoftKeyStore", attributes));
     }
 
     @Test
     void testValidateSoftKeyStoreAttributes_PartialTrustStoreAttributes_ThrowsValidationException() {
         List<RequestAttribute> attributes = createKeyStoreWithPartialTrustStoreAttributes();
 
-        Assertions.assertThrows(ValidationException.class, () ->
-                attributeService.validateAttributes("SoftKeyStore", attributes));
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> attributeService.validateAttributes("SoftKeyStore", attributes));
+    }
+
+    @Test
+    void testValidateSoftKeyStoreAttributes_ValidTrustStore_Passes() {
+        List<RequestAttribute> attributes = createKeyStoreWithTrustStoreAttributes(KEYSTORE_PASSWORD);
+
+        Assertions.assertTrue(attributeService.validateAttributes("SoftKeyStore", attributes));
+    }
+
+    @Test
+    void testValidateSoftKeyStoreAttributes_BlankTrustStorePassword_ThrowsValidationException() {
+        List<RequestAttribute> attributes = createKeyStoreWithTrustStoreAttributes(" ");
+
+        Assertions
+                .assertThrows(ValidationException.class,
+                        () -> attributeService.validateAttributes("SoftKeyStore", attributes));
     }
 
     private List<RequestAttribute> createValidKeyStoreAttributes() {
@@ -168,7 +200,9 @@ class AttributeServiceTest {
         RequestAttributeV2 keyStorePassword = new RequestAttributeV2();
         keyStorePassword.setUuid(UUID.fromString("d975fe42-9d09-4740-a362-fc26f98e55ea"));
         keyStorePassword.setName("keyStorePassword");
-        keyStorePassword.setContent(List.of(new SecretAttributeContentV2("", new SecretAttributeContentData(KEYSTORE_PASSWORD))));
+        keyStorePassword
+                .setContent(
+                        List.of(new SecretAttributeContentV2("", new SecretAttributeContentData(KEYSTORE_PASSWORD))));
 
         return Arrays.asList(keyStoreType, keyStore, keyStorePassword);
     }
@@ -195,7 +229,9 @@ class AttributeServiceTest {
         RequestAttributeV2 keyStorePassword = new RequestAttributeV2();
         keyStorePassword.setUuid(UUID.fromString("d975fe42-9d09-4740-a362-fc26f98e55ea"));
         keyStorePassword.setName("keyStorePassword");
-        keyStorePassword.setContent(List.of(new SecretAttributeContentV2("", new SecretAttributeContentData(KEYSTORE_PASSWORD))));
+        keyStorePassword
+                .setContent(
+                        List.of(new SecretAttributeContentV2("", new SecretAttributeContentData(KEYSTORE_PASSWORD))));
 
         return Arrays.asList(keyStoreType, keyStore, keyStorePassword);
     }
@@ -216,7 +252,8 @@ class AttributeServiceTest {
         RequestAttributeV2 keyStorePassword = new RequestAttributeV2();
         keyStorePassword.setUuid(UUID.fromString("d975fe42-9d09-4740-a362-fc26f98e55ea"));
         keyStorePassword.setName("keyStorePassword");
-        keyStorePassword.setContent(List.of(new SecretAttributeContentV2("", new SecretAttributeContentData("wrongpassword"))));
+        keyStorePassword
+                .setContent(List.of(new SecretAttributeContentV2("", new SecretAttributeContentData("wrongpassword"))));
 
         return Arrays.asList(keyStoreType, keyStore, keyStorePassword);
     }
@@ -237,7 +274,9 @@ class AttributeServiceTest {
         RequestAttributeV2 keyStorePassword = new RequestAttributeV2();
         keyStorePassword.setUuid(UUID.fromString("d975fe42-9d09-4740-a362-fc26f98e55ea"));
         keyStorePassword.setName("keyStorePassword");
-        keyStorePassword.setContent(List.of(new SecretAttributeContentV2("", new SecretAttributeContentData(KEYSTORE_PASSWORD))));
+        keyStorePassword
+                .setContent(
+                        List.of(new SecretAttributeContentV2("", new SecretAttributeContentData(KEYSTORE_PASSWORD))));
 
         return Arrays.asList(keyStoreType, keyStore, keyStorePassword);
     }
@@ -251,6 +290,33 @@ class AttributeServiceTest {
         trustStoreType.setContent(List.of(new StringAttributeContentV2(KEYSTORE_TYPE)));
 
         attrs.add(trustStoreType);
+        return attrs;
+    }
+
+    private List<RequestAttribute> createKeyStoreWithTrustStoreAttributes(String trustStorePasswordValue) {
+        List<RequestAttribute> attrs = new java.util.ArrayList<>(createKeyStoreWithPartialTrustStoreAttributes());
+
+        FileAttributeContentData trustStoreData = new FileAttributeContentData();
+        trustStoreData.setContent(validKeyStoreBase64);
+        trustStoreData.setFileName(KEYSTORE_TYPE);
+        trustStoreData.setMimeType("application/octet-stream");
+        FileAttributeContentV2 trustStoreContent = new FileAttributeContentV2();
+        trustStoreContent.setData(trustStoreData);
+
+        RequestAttributeV2 trustStore = new RequestAttributeV2();
+        trustStore.setUuid(UUID.randomUUID());
+        trustStore.setName("trustStore");
+        trustStore.setContent(List.of(trustStoreContent));
+
+        RequestAttributeV2 trustStorePassword = new RequestAttributeV2();
+        trustStorePassword.setUuid(UUID.randomUUID());
+        trustStorePassword.setName("trustStorePassword");
+        trustStorePassword
+                .setContent(List
+                        .of(new SecretAttributeContentV2("", new SecretAttributeContentData(trustStorePasswordValue))));
+
+        attrs.add(trustStore);
+        attrs.add(trustStorePassword);
         return attrs;
     }
 }

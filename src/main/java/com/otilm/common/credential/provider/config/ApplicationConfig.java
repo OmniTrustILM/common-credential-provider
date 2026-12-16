@@ -1,14 +1,13 @@
 package com.otilm.common.credential.provider.config;
 
 import jakarta.annotation.PostConstruct;
+import java.security.Provider;
+import java.security.Security;
 import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
-
-import java.security.Provider;
-import java.security.Security;
 
 @Configuration
 @EnableJpaAuditing

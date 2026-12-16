@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The common Attributes v2 provider for this connector's NG Secret Provider: the UUID-keyed
- * attribute-definition registry plus the callback surface. The registry aggregates the definitions
- * the connector's existing attribute owners produce; it does not own or mutate them.
+ * The common Attributes v2 provider for this connector's NG Secret Provider: the UUID-keyed attribute-definition
+ * registry plus the callback surface. The registry aggregates the definitions the connector's existing attribute owners
+ * produce; it does not own or mutate them.
  */
 public interface SecretProviderAttributesService {
 

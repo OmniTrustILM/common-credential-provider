@@ -12,25 +12,22 @@ import com.otilm.api.model.connector.secrets.SecretType;
 import com.otilm.api.model.connector.secrets.UpdateSecretRequestDto;
 import com.otilm.common.credential.provider.ConnectorV2Api;
 import com.otilm.common.credential.provider.secret.service.SecretService;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/v1/secretProvider/secrets")
 @ConnectorV2Api
 public class SecretControllerImpl implements SecretController {
 
-
     @InitBinder
     public void initBinder(final WebDataBinder webdataBinder) {
         webdataBinder.registerCustomEditor(SecretType.class, new SecretTypeConverter());
     }
-
 
     private final SecretService secretService;
 
@@ -40,7 +37,8 @@ public class SecretControllerImpl implements SecretController {
     }
 
     @Override
-    public SecretContentResponseDto getSecretContent(SecretRequestDto request, String version) throws NotFoundException {
+    public SecretContentResponseDto getSecretContent(SecretRequestDto request, String version)
+            throws NotFoundException {
         return secretService.getSecretContent(request, version);
     }
 

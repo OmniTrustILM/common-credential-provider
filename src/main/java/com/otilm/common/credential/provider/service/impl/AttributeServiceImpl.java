@@ -13,19 +13,18 @@ import com.otilm.api.model.common.attribute.v2.DataAttributeV2;
 import com.otilm.api.model.common.attribute.v2.content.FileAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.SecretAttributeContentV2;
 import com.otilm.api.model.common.attribute.v2.content.StringAttributeContentV2;
-import com.otilm.core.util.AttributeDefinitionUtils;
 import com.otilm.common.credential.provider.service.AttributeService;
-import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
+import com.otilm.core.util.AttributeDefinitionUtils;
 import java.io.ByteArrayInputStream;
 import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 @Service
 public class AttributeServiceImpl implements AttributeService {
@@ -210,50 +209,85 @@ public class AttributeServiceImpl implements AttributeService {
         AttributeDefinitionUtils.validateAttributes(getSofKeyStoreAttributes(), attributes);
 
         try {
-            String keyStoreBase64 = AttributeDefinitionUtils.getAttributeContentValue(ATTRIBUTE_KEYSTORE, attributes, FileAttributeContentV2.class).get(0).getData().getContent();
+            String keyStoreBase64 = AttributeDefinitionUtils
+                    .getAttributeContentValue(ATTRIBUTE_KEYSTORE, attributes, FileAttributeContentV2.class)
+                    .get(0)
+                    .getData()
+                    .getContent();
             byte[] keyStoreBytes = Base64.getDecoder().decode(keyStoreBase64);
 
-            String keyStoreType = AttributeDefinitionUtils.getAttributeContentValue(ATTRIBUTE_KEYSTORE_TYPE, attributes, StringAttributeContentV2.class).get(0).getData();
+            String keyStoreType = AttributeDefinitionUtils
+                    .getAttributeContentValue(ATTRIBUTE_KEYSTORE_TYPE, attributes, StringAttributeContentV2.class)
+                    .get(0)
+                    .getData();
 
-            String keyStorePassword = AttributeDefinitionUtils.getAttributeContentValue(ATTRIBUTE_KEYSTORE_PASSWORD, attributes, SecretAttributeContentV2.class).get(0).getData().getSecret();
+            String keyStorePassword = AttributeDefinitionUtils
+                    .getAttributeContentValue(ATTRIBUTE_KEYSTORE_PASSWORD, attributes, SecretAttributeContentV2.class)
+                    .get(0)
+                    .getData()
+                    .getSecret();
 
             KeyStore keyStore = KeyStore.getInstance(keyStoreType);
             keyStore.load(new ByteArrayInputStream(keyStoreBytes), keyStorePassword.toCharArray());
             logger.info("Key store attribute successfully validated. Given key store contains: {}", keyStore.aliases());
 
         } catch (Exception e) {
-            logger.error(e.getMessage(), e);
-            throw new ValidationException(ValidationError.create(e.getMessage()));
+            String message = errorMessage("key store", e);
+            logger.error(message, e);
+            throw new ValidationException(ValidationError.create(message));
         }
 
         try {
-            List<FileAttributeContentV2> trustStoreBase64 = AttributeDefinitionUtils.getAttributeContentValue(ATTRIBUTE_TRUSTSTORE, attributes, FileAttributeContentV2.class);
-            List<StringAttributeContentV2> trustStoreType = AttributeDefinitionUtils.getAttributeContentValue(ATTRIBUTE_TRUSTSTORE_TYPE, attributes, StringAttributeContentV2.class);
-            List<SecretAttributeContentV2> trustStorePassword = AttributeDefinitionUtils.getAttributeContentValue(ATTRIBUTE_TRUSTSTORE_PASSWORD, attributes, SecretAttributeContentV2.class);
+            List<FileAttributeContentV2> trustStoreBase64 = AttributeDefinitionUtils
+                    .getAttributeContentValue(ATTRIBUTE_TRUSTSTORE, attributes, FileAttributeContentV2.class);
+            List<StringAttributeContentV2> trustStoreType = AttributeDefinitionUtils
+                    .getAttributeContentValue(ATTRIBUTE_TRUSTSTORE_TYPE, attributes, StringAttributeContentV2.class);
+            List<SecretAttributeContentV2> trustStorePassword = AttributeDefinitionUtils
+                    .getAttributeContentValue(ATTRIBUTE_TRUSTSTORE_PASSWORD, attributes,
+                            SecretAttributeContentV2.class);
 
-            boolean isSetTrustStoreBase64 = trustStoreBase64 != null && !trustStoreBase64.isEmpty() && trustStoreBase64.get(0).getData() != null && trustStoreBase64.get(0).getData().getContent() != null;
-            boolean isSetTrustStoreType = trustStoreType != null && !trustStoreType.isEmpty() && trustStoreType.get(0).getData() != null;
-            boolean isSetTrustStorePassword = trustStorePassword != null && !trustStorePassword.isEmpty() && trustStorePassword.get(0).getData() != null;
+            boolean isSetTrustStoreBase64 = trustStoreBase64 != null && !trustStoreBase64.isEmpty()
+                    && trustStoreBase64.get(0).getData() != null
+                    && trustStoreBase64.get(0).getData().getContent() != null;
+            boolean isSetTrustStoreType = trustStoreType != null && !trustStoreType.isEmpty()
+                    && trustStoreType.get(0).getData() != null;
+            boolean isSetTrustStorePassword = trustStorePassword != null && !trustStorePassword.isEmpty()
+                    && trustStorePassword.get(0).getData() != null;
 
-            if(isSetTrustStoreBase64 && isSetTrustStoreType && isSetTrustStorePassword) {
-                if(StringUtils.isAnyBlank(trustStoreBase64.get(0).getData().getContent(), trustStoreType.get(0).getData(), trustStorePassword.get(0).getData().getSecret())){
-                    throw new ValidationException(ValidationError.create("All attributes required for truststore must be provided"));
+            if (isSetTrustStoreBase64 && isSetTrustStoreType && isSetTrustStorePassword) {
+                if (StringUtils
+                        .isAnyBlank(trustStoreBase64.get(0).getData().getContent(), trustStoreType.get(0).getData(),
+                                trustStorePassword.get(0).getData().getSecret())) {
+                    throw new ValidationException(
+                            ValidationError.create("All attributes required for truststore must be provided"));
                 }
 
                 byte[] trustStoreBytes = Base64.getDecoder().decode(trustStoreBase64.get(0).getData().getContent());
                 KeyStore trustStore = KeyStore.getInstance(trustStoreType.get(0).getData());
-                trustStore.load(new ByteArrayInputStream(trustStoreBytes), trustStorePassword.get(0).getData().getSecret().toCharArray());
-                logger.info("Trust store attribute successfully validated. Given trust store contains: {}", trustStore.aliases());
-            }
-            else if (isSetTrustStoreBase64 || isSetTrustStoreType || isSetTrustStorePassword) {
-                throw new ValidationException(ValidationError.create("All attributes required for truststore must be provided"));
+                trustStore
+                        .load(new ByteArrayInputStream(trustStoreBytes),
+                                trustStorePassword.get(0).getData().getSecret().toCharArray());
+                logger
+                        .info("Trust store attribute successfully validated. Given trust store contains: {}",
+                                trustStore.aliases());
+            } else if (isSetTrustStoreBase64 || isSetTrustStoreType || isSetTrustStorePassword) {
+                throw new ValidationException(
+                        ValidationError.create("All attributes required for truststore must be provided"));
             }
         } catch (Exception e) {
-            logger.error(e.getMessage(), e);
-            throw new ValidationException(ValidationError.create(e.getMessage()));
+            String message = errorMessage("trust store", e);
+            logger.error(message, e);
+            throw new ValidationException(ValidationError.create(message));
         }
 
         return true;
+    }
+
+    /** Some key store errors carry no message; name the store so the response still says what failed. */
+    private static String errorMessage(String store, Exception e) {
+        return e.getMessage() != null
+                ? e.getMessage()
+                : "The " + store + " cannot be opened with the given type and password";
     }
 
     private List<BaseAttribute> getBasicAttributes() {

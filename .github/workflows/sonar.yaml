@@ -9,7 +9,10 @@ jobs:
     name: Sonar
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event.workflow_run.conclusion == 'success'
+    # Fork pull requests are skipped: this job holds SONAR_TOKEN and must not build untrusted code.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     env:
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
     permissions:
@@ -35,16 +38,17 @@ jobs:
       # Request GitHub API for PR data
       - name: Request GitHub API for PR data
         if: github.event.workflow_run.event == 'pull_request'
-        uses: octokit/request-action@v2.x
         id: get_pr_data
-        with:
-          route: GET /repos/${{ github.event.repository.full_name }}/pulls/${{ steps.pr_number.outputs.content }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.pr_number.outputs.content }}
+        run: |
+          data=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '{number, head: {ref: .head.ref}, base: {ref: .base.ref}}')
+          echo "data=$data" >> "$GITHUB_OUTPUT"
       # Checkout the PR branch
       - uses: actions/checkout@v4
         with:
-          repository: ${{ github.event.workflow_run.head_repository.full_name }}
+          repository: ${{ github.repository }}
           ref: ${{ github.event.workflow_run.head_branch }}
           fetch-depth: 0
       # Checkout the base branch to keep the information about the new lines of code

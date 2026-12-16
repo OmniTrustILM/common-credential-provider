@@ -1,6 +1,8 @@
 package com.otilm.common.credential.provider.secret.util;
 
 import com.otilm.common.credential.provider.BuildInfoTestConfig;
+import java.util.Base64;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -12,22 +14,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
-import java.util.Base64;
-import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @Import(BuildInfoTestConfig.class)
 @DisplayName("SecretsUtil Tests")
 class SecretsUtilTest {
     /**
-     * Comprehensive test suite for SecretsUtil class covering:
-     * - Encryption/decryption with AES-GCM
-     * - Format validation and consistency
-     * - Tampering detection
-     * - Unsupported version handling
-     * - Edge cases (special chars, Unicode, long secrets, etc.)
+     * Comprehensive test suite for SecretsUtil class covering: - Encryption/decryption with AES-GCM - Format validation
+     * and consistency - Tampering detection - Unsupported version handling - Edge cases (special chars, Unicode, long
+     * secrets, etc.)
      */
 
     // ==================== Test Constants ====================
@@ -42,6 +44,15 @@ class SecretsUtilTest {
 
     @Autowired
     private SecretsUtil secretsUtil;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    @DisplayName("Should reject a blank encryption key")
+    void shouldRejectBlankEncryptionKey(String key) {
+        SecretsUtil util = new SecretsUtil();
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> util.setEncryptionKey(key));
+        assertTrue(e.getMessage().contains("ENCRYPTION_KEY"));
+    }
 
     @Nested
     @DisplayName("Encryption Tests")
@@ -75,25 +86,17 @@ class SecretsUtilTest {
             String encodedSecret = secretsUtil.encryptAndEncodeSecretString(emptySecret, VERSION);
 
             assertNotNull(encodedSecret, "Encoded secret should not be null for empty string");
-            assertTrue(encodedSecret.startsWith(VERSION_PREFIX),
-                    "Encoded secret should have version prefix");
+            assertTrue(encodedSecret.startsWith(VERSION_PREFIX), "Encoded secret should have version prefix");
         }
 
         @ParameterizedTest
         @DisplayName("Should encrypt and decrypt various secret types")
-        @ValueSource(strings = {
-                "simple",
-                "with spaces",
-                "123456789",
-                SPECIAL_CHARS_SECRET,
-                UNICODE_SECRET
-        })
+        @ValueSource(strings = {"simple", "with spaces", "123456789", SPECIAL_CHARS_SECRET, UNICODE_SECRET})
         void shouldEncryptAndDecryptVariousSecretTypes(String secret) {
             String encodedSecret = secretsUtil.encryptAndEncodeSecretString(secret, VERSION);
             String decodedSecret = secretsUtil.decodeAndDecryptSecretString(encodedSecret);
 
-            assertEquals(secret, decodedSecret,
-                    "Decrypted secret should match original secret");
+            assertEquals(secret, decodedSecret, "Decrypted secret should match original secret");
         }
 
         @Test
@@ -104,8 +107,7 @@ class SecretsUtilTest {
             String encodedSecret = secretsUtil.encryptAndEncodeSecretString(longSecret, VERSION);
             String decodedSecret = secretsUtil.decodeAndDecryptSecretString(encodedSecret);
 
-            assertEquals(longSecret, decodedSecret,
-                    "Long secret should be encrypted and decrypted correctly");
+            assertEquals(longSecret, decodedSecret, "Long secret should be encrypted and decrypted correctly");
         }
 
         @Test
@@ -121,10 +123,8 @@ class SecretsUtilTest {
             String decodedSecret1 = secretsUtil.decodeAndDecryptSecretString(encodedSecret1);
             String decodedSecret2 = secretsUtil.decodeAndDecryptSecretString(encodedSecret2);
 
-            assertEquals(STANDARD_SECRET, decodedSecret1,
-                    "First encrypted secret should decrypt to original");
-            assertEquals(STANDARD_SECRET, decodedSecret2,
-                    "Second encrypted secret should decrypt to original");
+            assertEquals(STANDARD_SECRET, decodedSecret1, "First encrypted secret should decrypt to original");
+            assertEquals(STANDARD_SECRET, decodedSecret2, "Second encrypted secret should decrypt to original");
         }
     }
 
@@ -139,8 +139,7 @@ class SecretsUtilTest {
 
             String decodedSecret = secretsUtil.decodeAndDecryptSecretString(encodedSecret);
 
-            assertEquals(STANDARD_SECRET, decodedSecret,
-                    "Decrypted secret should match original secret");
+            assertEquals(STANDARD_SECRET, decodedSecret, "Decrypted secret should match original secret");
         }
 
         @Test
@@ -151,8 +150,7 @@ class SecretsUtilTest {
 
             String decodedSecret = secretsUtil.decodeAndDecryptSecretString(encodedSecret);
 
-            assertEquals(emptySecret, decodedSecret,
-                    "Empty string should be decrypted correctly");
+            assertEquals(emptySecret, decodedSecret, "Empty string should be decrypted correctly");
         }
     }
 
@@ -168,36 +166,29 @@ class SecretsUtilTest {
             String[] parts = encodedSecret.split("\\|");
             assertEquals(EXPECTED_PARTS_COUNT, parts.length,
                     "Encoded secret should have " + EXPECTED_PARTS_COUNT + " parts");
-            assertEquals(VERSION.getVersion(), parts[0],
-                    "First part should be version identifier");
+            assertEquals(VERSION.getVersion(), parts[0], "First part should be version identifier");
 
             // Verify encrypted data is valid base64
             assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[1]),
                     "Encrypted data part should be valid base64");
 
             // Verify salt is valid base64
-            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[2]),
-                    "Salt part should be valid base64");
+            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[2]), "Salt part should be valid base64");
 
             // Verify IV is valid base64
-            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[3]),
-                    "IV part should be valid base64");
+            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[3]), "IV part should be valid base64");
 
             // Verify iterations is a valid integer
-            assertDoesNotThrow(() -> Integer.parseInt(parts[4]),
-                    "Iterations part should be a valid integer");
+            assertDoesNotThrow(() -> Integer.parseInt(parts[4]), "Iterations part should be a valid integer");
         }
 
         @ParameterizedTest(name = "Should reject invalid format case {index}")
         @MethodSource("com.otilm.common.credential.provider.secret.util.SecretsUtilTest#invalidFormatSecrets")
-        void shouldThrowExceptionForInvalidFormat(String invalidSecret,
-                                                  Class<? extends Throwable> expectedException,
-                                                  String messageContains) {
-            Throwable exception = assertThrows(
-                    expectedException,
+        void shouldThrowExceptionForInvalidFormat(String invalidSecret, Class<? extends Throwable> expectedException,
+                String messageContains) {
+            Throwable exception = assertThrows(expectedException,
                     () -> secretsUtil.decodeAndDecryptSecretString(invalidSecret),
-                    "Should throw exception for invalid secret format"
-            );
+                    "Should throw exception for invalid secret format");
 
             if (messageContains != null) {
                 assertNotNull(exception.getMessage(), "Exception message should not be null");
@@ -217,14 +208,13 @@ class SecretsUtilTest {
             String encodedSecret = secretsUtil.encryptAndEncodeSecretString(STANDARD_SECRET, VERSION);
             String tamperedSecret = tamperPart(encodedSecret, partIndex, tamperedData);
 
-            IllegalStateException exception = assertThrows(
-                    IllegalStateException.class,
+            IllegalStateException exception = assertThrows(IllegalStateException.class,
                     () -> secretsUtil.decodeAndDecryptSecretString(tamperedSecret),
-                    "Should throw exception when " + tamperedPartLabel + " is tampered"
-            );
+                    "Should throw exception when " + tamperedPartLabel + " is tampered");
 
-            assertTrue(exception.getMessage().contains("Bad padding") ||
-                            exception.getMessage().contains("corrupted or tampered"),
+            assertTrue(
+                    exception.getMessage().contains("Bad padding")
+                            || exception.getMessage().contains("corrupted or tampered"),
                     "Exception message should indicate data corruption or tampering");
         }
     }
@@ -236,11 +226,9 @@ class SecretsUtilTest {
         @Test
         @DisplayName("Should throw exception when encrypting with unsupported version")
         void shouldThrowExceptionForUnsupportedEncryptionVersion() {
-            IllegalArgumentException exception = assertThrows(
-                    IllegalArgumentException.class,
+            IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                     () -> secretsUtil.encryptAndEncodeSecretString(STANDARD_SECRET, null),
-                    "Should throw exception for null version"
-            );
+                    "Should throw exception for null version");
 
             assertTrue(exception.getMessage().contains("Secret version not supported"),
                     "Exception message should indicate unsupported version");
@@ -254,16 +242,13 @@ class SecretsUtilTest {
         @Test
         @DisplayName("Should throw exception for invalid iterations format")
         void shouldThrowExceptionForInvalidIterationsFormat() {
-            String invalidSecret = "v1|" + Base64.getEncoder().encodeToString("data".getBytes()) +
-                    "|" + Base64.getEncoder().encodeToString(new byte[32]) +
-                    "|" + Base64.getEncoder().encodeToString(new byte[12]) +
-                    "|notAnInteger";
+            String invalidSecret = "v1|" + Base64.getEncoder().encodeToString("data".getBytes()) + "|"
+                    + Base64.getEncoder().encodeToString(new byte[32]) + "|"
+                    + Base64.getEncoder().encodeToString(new byte[12]) + "|notAnInteger";
 
-            NumberFormatException exception = assertThrows(
-                    NumberFormatException.class,
+            NumberFormatException exception = assertThrows(NumberFormatException.class,
                     () -> secretsUtil.decodeAndDecryptSecretString(invalidSecret),
-                    "Should throw exception when iterations is not an integer"
-            );
+                    "Should throw exception when iterations is not an integer");
 
             assertNotNull(exception, "Exception should be thrown for invalid iterations");
         }
@@ -275,21 +260,15 @@ class SecretsUtilTest {
             String encodedSecret = secretsUtil.encryptAndEncodeSecretString(STANDARD_SECRET, VERSION);
             String modifiedSecret = replaceIterations(encodedSecret, iterations);
 
-            assertThrows(
-                    IllegalArgumentException.class,
-                    () -> secretsUtil.decodeAndDecryptSecretString(modifiedSecret),
-                    "Should throw exception when iterations is non-positive"
-            );
+            assertThrows(IllegalArgumentException.class, () -> secretsUtil.decodeAndDecryptSecretString(modifiedSecret),
+                    "Should throw exception when iterations is non-positive");
         }
 
         @Test
         @DisplayName("Should throw exception for null secret string")
         void shouldThrowExceptionForNullSecretString() {
-            assertThrows(
-                    NullPointerException.class,
-                    () -> secretsUtil.decodeAndDecryptSecretString(null),
-                    "Should throw exception when secret string is null"
-            );
+            assertThrows(NullPointerException.class, () -> secretsUtil.decodeAndDecryptSecretString(null),
+                    "Should throw exception when secret string is null");
         }
     }
 
@@ -303,8 +282,7 @@ class SecretsUtilTest {
             String encodedSecret = secretsUtil.encryptAndEncodeSecretString(secret, VERSION);
             String decodedSecret = secretsUtil.decodeAndDecryptSecretString(encodedSecret);
 
-            assertEquals(secret, decodedSecret,
-                    "Edge case secret should be encrypted and decrypted correctly");
+            assertEquals(secret, decodedSecret, "Edge case secret should be encrypted and decrypted correctly");
         }
 
         @Test
@@ -316,8 +294,7 @@ class SecretsUtilTest {
             assertNotNull(encodedSecret, "Encoded secret should not be null");
 
             String decodedSecret = secretsUtil.decodeAndDecryptSecretString(encodedSecret);
-            assertEquals(veryLongSecret, decodedSecret,
-                    "Very long secret should be encrypted and decrypted correctly");
+            assertEquals(veryLongSecret, decodedSecret, "Very long secret should be encrypted and decrypted correctly");
         }
 
         @Test
@@ -328,8 +305,7 @@ class SecretsUtilTest {
             for (int i = 0; i < 5; i++) {
                 String encoded = secretsUtil.encryptAndEncodeSecretString(original, VERSION);
                 String decoded = secretsUtil.decodeAndDecryptSecretString(encoded);
-                assertEquals(original, decoded,
-                        "Cycle " + (i + 1) + " should maintain consistency");
+                assertEquals(original, decoded, "Cycle " + (i + 1) + " should maintain consistency");
             }
         }
     }
@@ -347,8 +323,7 @@ class SecretsUtilTest {
 
                 assertEquals(EXPECTED_PARTS_COUNT, parts.length,
                         "Iteration " + i + " should produce exactly " + EXPECTED_PARTS_COUNT + " parts");
-                assertEquals("v1", parts[0],
-                        "Iteration " + i + " should start with v1");
+                assertEquals("v1", parts[0], "Iteration " + i + " should start with v1");
             }
         }
 
@@ -359,16 +334,13 @@ class SecretsUtilTest {
             String[] parts = encoded.split("\\|");
 
             // Test encrypted data
-            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[1]),
-                    "Encrypted data should be valid base64");
+            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[1]), "Encrypted data should be valid base64");
 
             // Test salt
-            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[2]),
-                    "Salt should be valid base64");
+            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[2]), "Salt should be valid base64");
 
             // Test IV
-            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[3]),
-                    "IV should be valid base64");
+            assertDoesNotThrow(() -> Base64.getDecoder().decode(parts[3]), "IV should be valid base64");
         }
 
         @Test
@@ -380,51 +352,47 @@ class SecretsUtilTest {
             byte[] salt = Base64.getDecoder().decode(parts[2]);
             byte[] iv = Base64.getDecoder().decode(parts[3]);
 
-            assertEquals(SALT_SIZE_BYTES, salt.length,
-                    "Salt should be " + SALT_SIZE_BYTES + " bytes");
-            assertEquals(IV_SIZE_BYTES, iv.length,
-                    "IV should be " + IV_SIZE_BYTES + " bytes");
+            assertEquals(SALT_SIZE_BYTES, salt.length, "Salt should be " + SALT_SIZE_BYTES + " bytes");
+            assertEquals(IV_SIZE_BYTES, iv.length, "IV should be " + IV_SIZE_BYTES + " bytes");
         }
     }
 
     // ==================== Helper Methods ====================
 
     private static Stream<Arguments> invalidFormatSecrets() {
-        return Stream.of(
-                Arguments.of("v1|part1|part2", IllegalArgumentException.class,
-                        "Secret version not supported"),
-                Arguments.of("v1|part1|part2|part3|part4|part5|part6", IllegalArgumentException.class,
-                        "Secret version not supported"),
-                Arguments.of("v2|part1|part2|part3|part4", IllegalArgumentException.class,
-                        "Secret version not supported"),
-                Arguments.of("v1|notBase64!@#|notBase64!@#|notBase64!@#|65536",
-                        IllegalArgumentException.class, null)
-        );
+        return Stream
+                .of(Arguments.of("v1|part1|part2", IllegalArgumentException.class, "Secret version not supported"),
+                        Arguments
+                                .of("v1|part1|part2|part3|part4|part5|part6", IllegalArgumentException.class,
+                                        "Secret version not supported"),
+                        Arguments
+                                .of("v2|part1|part2|part3|part4", IllegalArgumentException.class,
+                                        "Secret version not supported"),
+                        Arguments
+                                .of("v1|notBase64!@#|notBase64!@#|notBase64!@#|65536", IllegalArgumentException.class,
+                                        null));
     }
 
     private static Stream<Arguments> tamperedSecrets() {
-        return Stream.of(
-                Arguments.of("encrypted data", 1, "tampered data".getBytes()),
-                Arguments.of("salt", 2, new byte[SALT_SIZE_BYTES]),
-                Arguments.of("IV", 3, new byte[IV_SIZE_BYTES])
-        );
+        return Stream
+                .of(Arguments.of("encrypted data", 1, "tampered data".getBytes()),
+                        Arguments.of("salt", 2, new byte[SALT_SIZE_BYTES]),
+                        Arguments.of("IV", 3, new byte[IV_SIZE_BYTES]));
     }
 
     private static Stream<Arguments> edgeCaseSecrets() {
-        return Stream.of(
-                Arguments.of("secret|with|pipes"),
-                Arguments.of("line1\nline2\nline3\ttab"),
-                Arguments.of("  leading and trailing spaces  ")
-        );
+        return Stream
+                .of(Arguments.of("secret|with|pipes"), Arguments.of("line1\nline2\nline3\ttab"),
+                        Arguments.of("  leading and trailing spaces  "));
     }
 
     /**
-     * Tampers with a specific part of an encoded secret for testing purposes.
-     * This is used in security tests to verify tampering detection.
+     * Tampers with a specific part of an encoded secret for testing purposes. This is used in security tests to verify
+     * tampering detection.
      *
      * @param encodedSecret the original encoded secret string
-     * @param partIndex     the index of the part to tamper (0-based, where 0 is version)
-     * @param tamperedData  the data to replace the part with
+     * @param partIndex the index of the part to tamper (0-based, where 0 is version)
+     * @param tamperedData the data to replace the part with
      * @return the tampered secret string
      */
     private String tamperPart(String encodedSecret, int partIndex, byte[] tamperedData) {

@@ -5,9 +5,8 @@ import com.otilm.api.model.client.connector.v2.attribute.AttributeCallbackRespon
 import com.otilm.api.model.client.connector.v2.attribute.AttributeDefinitionsDto;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
 import com.otilm.common.credential.provider.secret.service.SecretProviderAttributesService;
-import org.junit.jupiter.api.Test;
-
 import java.util.UUID;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.isNull;

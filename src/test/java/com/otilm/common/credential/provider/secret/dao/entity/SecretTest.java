@@ -11,7 +11,8 @@ class SecretTest {
 
     @Test
     void testEqualsAndHashCode() {
-        EqualsVerifier.forClass(Secret.class)
+        EqualsVerifier
+                .forClass(Secret.class)
                 .usingGetClass()
                 .suppress(Warning.SURROGATE_KEY)
                 .suppress(Warning.NONFINAL_FIELDS)

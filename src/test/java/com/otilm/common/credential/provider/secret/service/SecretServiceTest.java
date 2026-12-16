@@ -7,7 +7,12 @@ import com.otilm.api.model.client.attribute.RequestAttributeV3;
 import com.otilm.api.model.common.attribute.common.BaseAttribute;
 import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
 import com.otilm.api.model.common.attribute.v3.content.StringAttributeContentV3;
-import com.otilm.api.model.connector.secrets.*;
+import com.otilm.api.model.connector.secrets.CreateSecretRequestDto;
+import com.otilm.api.model.connector.secrets.SecretContentResponseDto;
+import com.otilm.api.model.connector.secrets.SecretRequestDto;
+import com.otilm.api.model.connector.secrets.SecretResponseDto;
+import com.otilm.api.model.connector.secrets.SecretType;
+import com.otilm.api.model.connector.secrets.UpdateSecretRequestDto;
 import com.otilm.api.model.connector.secrets.content.ApiKeySecretContent;
 import com.otilm.api.model.connector.secrets.content.BasicAuthSecretContent;
 import com.otilm.api.model.connector.secrets.content.JwtTokenSecretContent;
@@ -21,19 +26,17 @@ import com.otilm.common.credential.provider.secret.api.SecretControllerImpl;
 import com.otilm.common.credential.provider.secret.dao.repository.SecretRepository;
 import com.otilm.common.credential.provider.secret.service.impl.VaultAttributeServiceImpl;
 import com.otilm.common.credential.provider.secret.util.SecretEncodingVersion;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.WebDataBinder;
-
-import java.util.List;
-import java.util.Map;
-
 
 @SpringBootTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -80,8 +83,7 @@ class SecretServiceTest {
                 new BasicAuthSecretContent("testUser", "testPassword"));
         secretService.createSecret(request);
 
-        Assertions.assertThrows(AlreadyExistException.class,
-                () -> secretService.createSecret(request));
+        Assertions.assertThrows(AlreadyExistException.class, () -> secretService.createSecret(request));
     }
 
     @Test
@@ -101,12 +103,11 @@ class SecretServiceTest {
 
     @Test
     void testGetSecretContent_WithExistingSecret_ShouldReturnContent() throws AlreadyExistException, NotFoundException {
-        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME,
-                new JwtTokenSecretContent("token"));
+        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token"));
         secretService.createSecret(createRequest);
 
-        SecretContentResponseDto response = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN), null);
+        SecretContentResponseDto response = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN), null);
 
         Assertions.assertNotNull(response);
         Assertions.assertEquals("1", response.getVersion());
@@ -116,15 +117,14 @@ class SecretServiceTest {
     void testGetSecretContent_WithNonExistentSecret_ShouldThrowNotFoundException() {
         SecretRequestDto request = createRequest(NON_EXISTENT_SECRET, SecretType.BASIC_AUTH);
 
-        Assertions.assertThrows(NotFoundException.class,
-                () -> secretService.getSecretContent(request, null));
+        Assertions.assertThrows(NotFoundException.class, () -> secretService.getSecretContent(request, null));
     }
 
     @Test
-    void testGetSecretContent_WithSpecificVersion_ShouldReturnCorrectVersion() throws AlreadyExistException, NotFoundException {
+    void testGetSecretContent_WithSpecificVersion_ShouldReturnCorrectVersion()
+            throws AlreadyExistException, NotFoundException {
         // Create an initial secret with version 1
-        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME,
-                new JwtTokenSecretContent("token1"));
+        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token1"));
         secretService.createSecret(createRequest);
 
         // Update to create version 2
@@ -138,8 +138,8 @@ class SecretServiceTest {
         secretService.updateSecret(updateRequest);
 
         // Retrieve a specific version
-        SecretContentResponseDto responseV2 = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN), "2");
+        SecretContentResponseDto responseV2 = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN), "2");
 
         Assertions.assertNotNull(responseV2);
         Assertions.assertEquals("2", responseV2.getVersion());
@@ -148,21 +148,19 @@ class SecretServiceTest {
 
     @Test
     void testGetSecretContent_WithInvalidVersion_ShouldThrowNotFoundException() throws AlreadyExistException {
-        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME,
-                new JwtTokenSecretContent("token"));
+        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token"));
         secretService.createSecret(createRequest);
 
-        Assertions.assertThrows(NotFoundException.class,
-                () -> secretService.getSecretContent(
-                        createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN), "99"));
+        Assertions
+                .assertThrows(NotFoundException.class, () -> secretService
+                        .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN), "99"));
     }
 
     // ========== Update Secret Tests ==========
 
     @Test
     void testUpdateSecret_WithExistingSecret_ShouldIncrementVersion() throws AlreadyExistException, NotFoundException {
-        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME,
-                new PrivateKeySecretContent("key"));
+        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME, new PrivateKeySecretContent("key"));
         secretService.createSecret(createRequest);
 
         UpdateSecretRequestDto updateRequest = new UpdateSecretRequestDto();
@@ -174,9 +172,9 @@ class SecretServiceTest {
     }
 
     @Test
-    void testUpdateSecret_WithMultipleUpdates_ShouldPersistAllVersions() throws AlreadyExistException, NotFoundException {
-        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME,
-                new PrivateKeySecretContent("key1"));
+    void testUpdateSecret_WithMultipleUpdates_ShouldPersistAllVersions()
+            throws AlreadyExistException, NotFoundException {
+        CreateSecretRequestDto createRequest = createRequest(TEST_SECRET_NAME, new PrivateKeySecretContent("key1"));
         secretService.createSecret(createRequest);
 
         UpdateSecretRequestDto updateRequest = new UpdateSecretRequestDto();
@@ -190,12 +188,12 @@ class SecretServiceTest {
         assertResponseIsValid(response3, TEST_SECRET_NAME, SecretType.PRIVATE_KEY, "3");
 
         // Verify all versions are persisted
-        SecretContentResponseDto v1 = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.PRIVATE_KEY), "1");
-        SecretContentResponseDto v2 = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.PRIVATE_KEY), "2");
-        SecretContentResponseDto v3 = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.PRIVATE_KEY), "3");
+        SecretContentResponseDto v1 = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.PRIVATE_KEY), "1");
+        SecretContentResponseDto v2 = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.PRIVATE_KEY), "2");
+        SecretContentResponseDto v3 = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.PRIVATE_KEY), "3");
 
         Assertions.assertEquals("1", v1.getVersion());
         Assertions.assertEquals("2", v2.getVersion());
@@ -208,8 +206,7 @@ class SecretServiceTest {
         updateRequest.setName(NON_EXISTENT_SECRET);
         updateRequest.setSecret(new KeyStoreSecretContent(KeyStoreType.PKCS12, "content", "password"));
 
-        Assertions.assertThrows(NotFoundException.class,
-                () -> secretService.updateSecret(updateRequest));
+        Assertions.assertThrows(NotFoundException.class, () -> secretService.updateSecret(updateRequest));
     }
 
     // ========== Delete Secret Tests ==========
@@ -223,16 +220,14 @@ class SecretServiceTest {
         SecretRequestDto deleteRequest = createRequest(TEST_SECRET_NAME, SecretType.KEY_VALUE);
         secretService.deleteSecret(deleteRequest);
 
-        Assertions.assertThrows(NotFoundException.class,
-                () -> secretService.getSecretContent(deleteRequest, null));
+        Assertions.assertThrows(NotFoundException.class, () -> secretService.getSecretContent(deleteRequest, null));
     }
 
     @Test
     void testDeleteSecret_WithNonExistentSecret_ShouldThrowNotFoundException() {
         SecretRequestDto deleteRequest = createRequest(NON_EXISTENT_SECRET, SecretType.BASIC_AUTH);
 
-        Assertions.assertThrows(NotFoundException.class,
-                () -> secretService.deleteSecret(deleteRequest));
+        Assertions.assertThrows(NotFoundException.class, () -> secretService.deleteSecret(deleteRequest));
     }
 
     // ========== Rotate Secret Tests ==========
@@ -241,8 +236,7 @@ class SecretServiceTest {
     void testRotateSecret_ShouldThrowUnsupportedOperationException() {
         SecretRequestDto request = createRequest(TEST_SECRET_NAME, SecretType.BASIC_AUTH);
 
-        Assertions.assertThrows(UnsupportedOperationException.class,
-                () -> secretService.rotateSecret(request));
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> secretService.rotateSecret(request));
     }
 
     // ========== Attributes Tests ==========
@@ -272,68 +266,83 @@ class SecretServiceTest {
         secretService.createSecret(createRequest);
 
         // Assert - Retrieve raw encrypted content from database
-        String rawDatabaseContent = jdbcTemplate.queryForObject(
-                "SELECT secret_content FROM secret WHERE name = ? AND secret_type = ?",
-                String.class,
-                TEST_SECRET_NAME,
-                SecretType.BASIC_AUTH.toString()
-        );
+        String rawDatabaseContent = jdbcTemplate
+                .queryForObject("SELECT secret_content FROM secret WHERE name = ? AND secret_type = ?", String.class,
+                        TEST_SECRET_NAME, SecretType.BASIC_AUTH.toString());
 
         Assertions.assertNotNull(rawDatabaseContent, "Database content should not be null");
-        Assertions.assertFalse(rawDatabaseContent.contains(secretPassword),
-                "Database content should not contain plaintext password");
-        Assertions.assertFalse(rawDatabaseContent.contains("testUser"),
-                "Database content should not contain plaintext username");
-        Assertions.assertTrue(rawDatabaseContent.startsWith(SecretEncodingVersion.V1.getVersion()),
-                "Encrypted content should start with version prefix 'v1'");
+        Assertions
+                .assertFalse(rawDatabaseContent.contains(secretPassword),
+                        "Database content should not contain plaintext password");
+        Assertions
+                .assertFalse(rawDatabaseContent.contains("testUser"),
+                        "Database content should not contain plaintext username");
+        Assertions
+                .assertTrue(rawDatabaseContent.startsWith(SecretEncodingVersion.V1.getVersion()),
+                        "Encrypted content should start with version prefix 'v1'");
     }
 
     // ========== Namespace Tests ==========
 
     @Test
     void testCreateSecret_WithNamespace_PersistsNamespace() throws AlreadyExistException {
-        secretService.createSecret(createRequest(TEST_SECRET_NAME,
-                new BasicAuthSecretContent("testUser", "testPassword"), NAMESPACE_A));
+        secretService
+                .createSecret(createRequest(TEST_SECRET_NAME, new BasicAuthSecretContent("testUser", "testPassword"),
+                        NAMESPACE_A));
 
         Assertions.assertEquals(NAMESPACE_A, queryNamespace(TEST_SECRET_NAME, SecretType.BASIC_AUTH));
     }
 
     @Test
     void testCreateSecret_WithoutNamespace_StoresRootScope() throws AlreadyExistException {
-        secretService.createSecret(createRequest(TEST_SECRET_NAME,
-                new BasicAuthSecretContent("testUser", "testPassword")));
+        secretService
+                .createSecret(createRequest(TEST_SECRET_NAME, new BasicAuthSecretContent("testUser", "testPassword")));
 
         Assertions.assertEquals("", queryNamespace(TEST_SECRET_NAME, SecretType.BASIC_AUTH));
     }
 
     @Test
-    void testCreateSecret_SameNameInDifferentNamespaces_AreIndependent() throws AlreadyExistException, NotFoundException {
+    void testCreateSecret_SameNameInDifferentNamespaces_AreIndependent()
+            throws AlreadyExistException, NotFoundException {
         secretService.createSecret(createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("tokenA"), NAMESPACE_A));
         secretService.createSecret(createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("tokenB"), NAMESPACE_B));
         secretService.createSecret(createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("tokenRoot")));
 
-        Assertions.assertEquals(new JwtTokenSecretContent("tokenA"), secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_A), null).getContent());
-        Assertions.assertEquals(new JwtTokenSecretContent("tokenB"), secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_B), null).getContent());
-        Assertions.assertEquals(new JwtTokenSecretContent("tokenRoot"), secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN), null).getContent());
+        Assertions
+                .assertEquals(new JwtTokenSecretContent("tokenA"),
+                        secretService
+                                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_A),
+                                        null)
+                                .getContent());
+        Assertions
+                .assertEquals(new JwtTokenSecretContent("tokenB"),
+                        secretService
+                                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_B),
+                                        null)
+                                .getContent());
+        Assertions
+                .assertEquals(new JwtTokenSecretContent("tokenRoot"),
+                        secretService
+                                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN), null)
+                                .getContent());
     }
 
     @Test
     void testCreateSecret_DuplicateInSameNamespace_ThrowsAlreadyExist() throws AlreadyExistException {
         secretService.createSecret(createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token"), NAMESPACE_A));
 
-        Assertions.assertThrows(AlreadyExistException.class, () -> secretService.createSecret(
-                createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token"), NAMESPACE_A)));
+        Assertions
+                .assertThrows(AlreadyExistException.class, () -> secretService
+                        .createSecret(
+                                createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token"), NAMESPACE_A)));
     }
 
     @Test
     void testGetSecretContent_ScopedToSameNamespace_ReturnsContent() throws AlreadyExistException, NotFoundException {
         secretService.createSecret(createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token"), NAMESPACE_A));
 
-        SecretContentResponseDto response = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_A), null);
+        SecretContentResponseDto response = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_A), null);
 
         Assertions.assertNotNull(response);
         Assertions.assertEquals(new JwtTokenSecretContent("token"), response.getContent());
@@ -344,8 +353,7 @@ class SecretServiceTest {
         secretService.createSecret(createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token"), NAMESPACE_A));
 
         SecretRequestDto otherNamespace = createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_B);
-        Assertions.assertThrows(NotFoundException.class,
-                () -> secretService.getSecretContent(otherNamespace, null));
+        Assertions.assertThrows(NotFoundException.class, () -> secretService.getSecretContent(otherNamespace, null));
     }
 
     @Test
@@ -358,18 +366,20 @@ class SecretServiceTest {
         updateRequest.setVaultAttributes(namespaceVaultAttributes(NAMESPACE_A));
         secretService.updateSecret(updateRequest);
 
-        SecretContentResponseDto v1 = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_A), "1");
+        SecretContentResponseDto v1 = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_A), "1");
         Assertions.assertEquals("1", v1.getVersion());
         Assertions.assertEquals(new JwtTokenSecretContent("token1"), v1.getContent());
 
         // Same version, wrong namespace -> not found.
-        Assertions.assertThrows(NotFoundException.class, () -> secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_B), "1"));
+        Assertions
+                .assertThrows(NotFoundException.class, () -> secretService
+                        .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_B), "1"));
     }
 
     @Test
-    void testUpdateSecret_ScopedByNamespace_IncrementsAndPreservesNamespace() throws AlreadyExistException, NotFoundException {
+    void testUpdateSecret_ScopedByNamespace_IncrementsAndPreservesNamespace()
+            throws AlreadyExistException, NotFoundException {
         secretService.createSecret(createRequest(TEST_SECRET_NAME, new PrivateKeySecretContent("key1"), NAMESPACE_A));
 
         UpdateSecretRequestDto updateRequest = new UpdateSecretRequestDto();
@@ -380,9 +390,10 @@ class SecretServiceTest {
         SecretResponseDto response = secretService.updateSecret(updateRequest);
 
         assertResponseIsValid(response, TEST_SECRET_NAME, SecretType.PRIVATE_KEY, "2");
-        String storedNamespace = jdbcTemplate.queryForObject(
-                "SELECT namespace FROM secret WHERE name = ? AND secret_type = ? AND secret_version = ?",
-                String.class, TEST_SECRET_NAME, SecretType.PRIVATE_KEY.toString(), 2);
+        String storedNamespace = jdbcTemplate
+                .queryForObject(
+                        "SELECT namespace FROM secret WHERE name = ? AND secret_type = ? AND secret_version = ?",
+                        String.class, TEST_SECRET_NAME, SecretType.PRIVATE_KEY.toString(), 2);
         Assertions.assertEquals(NAMESPACE_A, storedNamespace);
     }
 
@@ -395,8 +406,7 @@ class SecretServiceTest {
         updateRequest.setSecret(new PrivateKeySecretContent("key2"));
         updateRequest.setVaultAttributes(namespaceVaultAttributes(NAMESPACE_B));
 
-        Assertions.assertThrows(NotFoundException.class,
-                () -> secretService.updateSecret(updateRequest));
+        Assertions.assertThrows(NotFoundException.class, () -> secretService.updateSecret(updateRequest));
     }
 
     @Test
@@ -412,26 +422,30 @@ class SecretServiceTest {
     }
 
     @Test
-    void testDeleteSecret_ScopedToDifferentNamespace_ThrowsNotFoundAndKeepsSecret() throws AlreadyExistException, NotFoundException {
-        secretService.createSecret(createRequest(TEST_SECRET_NAME, new KeyValueSecretContent(Map.of("key", "value")), NAMESPACE_A));
+    void testDeleteSecret_ScopedToDifferentNamespace_ThrowsNotFoundAndKeepsSecret()
+            throws AlreadyExistException, NotFoundException {
+        secretService
+                .createSecret(createRequest(TEST_SECRET_NAME, new KeyValueSecretContent(Map.of("key", "value")),
+                        NAMESPACE_A));
 
         SecretRequestDto wrongNamespace = createRequest(TEST_SECRET_NAME, SecretType.KEY_VALUE, NAMESPACE_B);
         Assertions.assertThrows(NotFoundException.class, () -> secretService.deleteSecret(wrongNamespace));
 
-        SecretContentResponseDto response = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.KEY_VALUE, NAMESPACE_A), null);
+        SecretContentResponseDto response = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.KEY_VALUE, NAMESPACE_A), null);
         Assertions.assertNotNull(response);
     }
 
     @Test
     void testDeleteSecret_ScopedToSameNamespace_RemovesSecret() throws AlreadyExistException, NotFoundException {
-        secretService.createSecret(createRequest(TEST_SECRET_NAME, new KeyValueSecretContent(Map.of("key", "value")), NAMESPACE_A));
+        secretService
+                .createSecret(createRequest(TEST_SECRET_NAME, new KeyValueSecretContent(Map.of("key", "value")),
+                        NAMESPACE_A));
 
         SecretRequestDto deleteRequest = createRequest(TEST_SECRET_NAME, SecretType.KEY_VALUE, NAMESPACE_A);
         secretService.deleteSecret(deleteRequest);
 
-        Assertions.assertThrows(NotFoundException.class,
-                () -> secretService.getSecretContent(deleteRequest, null));
+        Assertions.assertThrows(NotFoundException.class, () -> secretService.getSecretContent(deleteRequest, null));
     }
 
     @Test
@@ -439,8 +453,8 @@ class SecretServiceTest {
         // A padded namespace on create must resolve to the same scope as its trimmed value on read.
         secretService.createSecret(createRequest(TEST_SECRET_NAME, new JwtTokenSecretContent("token"), "  team-a  "));
 
-        SecretContentResponseDto response = secretService.getSecretContent(
-                createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_A), null);
+        SecretContentResponseDto response = secretService
+                .getSecretContent(createRequest(TEST_SECRET_NAME, SecretType.JWT_TOKEN, NAMESPACE_A), null);
         Assertions.assertEquals(new JwtTokenSecretContent("token"), response.getContent());
         Assertions.assertEquals(NAMESPACE_A, queryNamespace(TEST_SECRET_NAME, SecretType.JWT_TOKEN));
     }
@@ -465,7 +479,9 @@ class SecretServiceTest {
         secretService.createSecret(createRequest("rootSecret", new JwtTokenSecretContent("r"))); // root scope
 
         DataAttributeV3 namespaceAttr = (DataAttributeV3) vaultAttributeService.listVaultAttributes().get(0);
-        List<String> offered = namespaceAttr.getContent().stream()
+        List<String> offered = namespaceAttr
+                .getContent()
+                .stream()
                 .map(c -> ((StringAttributeContentV3) c).getData())
                 .toList();
 
@@ -508,13 +524,13 @@ class SecretServiceTest {
     }
 
     private String queryNamespace(String name, SecretType secretType) {
-        return jdbcTemplate.queryForObject(
-                "SELECT namespace FROM secret WHERE name = ? AND secret_type = ?",
-                String.class, name, secretType.toString());
+        return jdbcTemplate
+                .queryForObject("SELECT namespace FROM secret WHERE name = ? AND secret_type = ?", String.class, name,
+                        secretType.toString());
     }
 
-    private void assertResponseIsValid(SecretResponseDto response, String expectedName,
-                                       SecretType expectedType, String expectedVersion) {
+    private void assertResponseIsValid(SecretResponseDto response, String expectedName, SecretType expectedType,
+            String expectedVersion) {
         Assertions.assertNotNull(response, "Response should not be null");
         Assertions.assertEquals(expectedName, response.getName(), "Secret name mismatch");
         Assertions.assertEquals(expectedType, response.getType(), "Secret type mismatch");

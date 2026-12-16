@@ -8,14 +8,13 @@ import com.otilm.api.model.common.attribute.v3.DataAttributeV3;
 import com.otilm.common.credential.provider.secret.api.v2.AttributeCallbackNotSupportedException;
 import com.otilm.common.credential.provider.secret.api.v2.AttributeDefinitionNotFoundException;
 import com.otilm.common.credential.provider.secret.service.impl.SecretProviderAttributesServiceImpl;
+import java.util.List;
+import java.util.Properties;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.test.util.ReflectionTestUtils;
-
-import java.util.List;
-import java.util.Properties;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -107,8 +106,7 @@ class SecretProviderAttributesServiceTest {
         duplicate.setName("data_namespace_duplicate");
         when(vaultAttributeService.listVaultAttributeDefinitions()).thenReturn(List.of(namespaceDef, duplicate));
 
-        assertThrows(IllegalStateException.class,
-                () -> ReflectionTestUtils.invokeMethod(service, "validateRegistry"));
+        assertThrows(IllegalStateException.class, () -> ReflectionTestUtils.invokeMethod(service, "validateRegistry"));
     }
 
     @Test

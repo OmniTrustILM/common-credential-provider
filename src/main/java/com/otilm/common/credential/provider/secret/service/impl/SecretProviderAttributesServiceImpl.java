@@ -9,13 +9,12 @@ import com.otilm.common.credential.provider.secret.api.v2.AttributeDefinitionNot
 import com.otilm.common.credential.provider.secret.service.SecretProviderAttributesService;
 import com.otilm.common.credential.provider.secret.service.VaultAttributeService;
 import jakarta.annotation.PostConstruct;
-import org.springframework.boot.info.BuildProperties;
-import org.springframework.stereotype.Service;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.boot.info.BuildProperties;
+import org.springframework.stereotype.Service;
 
 @Service
 public class SecretProviderAttributesServiceImpl implements SecretProviderAttributesService {
@@ -24,15 +23,14 @@ public class SecretProviderAttributesServiceImpl implements SecretProviderAttrib
     private final VaultAttributeService vaultAttributeService;
 
     public SecretProviderAttributesServiceImpl(BuildProperties buildProperties,
-                                               VaultAttributeService vaultAttributeService) {
+            VaultAttributeService vaultAttributeService) {
         this.buildProperties = buildProperties;
         this.vaultAttributeService = vaultAttributeService;
     }
 
     /**
-     * Startup self-validation: fail fast if the connector-global registry contains a malformed or
-     * duplicate UUID. This connector declares no callbacks, so there is no callback-dispatchability
-     * check here yet.
+     * Startup self-validation: fail fast if the connector-global registry contains a malformed or duplicate UUID. This
+     * connector declares no callbacks, so there is no callback-dispatchability check here yet.
      */
     @PostConstruct
     void validateRegistry() {
@@ -40,8 +38,7 @@ public class SecretProviderAttributesServiceImpl implements SecretProviderAttrib
         for (BaseAttribute definition : allDefinitions()) {
             UUID uuid = definitionUuid(definition);
             if (uuid == null) {
-                throw new IllegalStateException(
-                        "Attribute UUID is not a valid UUID: " + definition.getUuid());
+                throw new IllegalStateException("Attribute UUID is not a valid UUID: " + definition.getUuid());
             }
             if (!seen.add(uuid)) {
                 throw new IllegalStateException("Duplicate attribute UUID in connector registry: " + uuid);
@@ -50,11 +47,10 @@ public class SecretProviderAttributesServiceImpl implements SecretProviderAttrib
     }
 
     /**
-     * Every NG attribute definition this connector exposes. Today that is only the vault-instance
-     * attributes: the other NG sources (vault-profile, per-secret-type, rotate) return empty — pinned
-     * by their own tests — so aggregating {@code listVaultAttributeDefinitions()} is complete. If any
-     * of those sources ever becomes non-empty it must be wired in here too, or it will be absent from
-     * the registry.
+     * Every NG attribute definition this connector exposes. Today that is only the vault-instance attributes: the other
+     * NG sources (vault-profile, per-secret-type, rotate) return empty — pinned by their own tests — so aggregating
+     * {@code listVaultAttributeDefinitions()} is complete. If any of those sources ever becomes non-empty it must be
+     * wired in here too, or it will be absent from the registry.
      */
     private List<BaseAttribute> allDefinitions() {
         return vaultAttributeService.listVaultAttributeDefinitions();
@@ -65,7 +61,8 @@ public class SecretProviderAttributesServiceImpl implements SecretProviderAttrib
         List<BaseAttribute> definitions = allDefinitions();
         if (uuids != null && !uuids.isEmpty()) {
             Set<UUID> wanted = new HashSet<>(uuids);
-            definitions = definitions.stream()
+            definitions = definitions
+                    .stream()
                     .filter(definition -> wanted.contains(definitionUuid(definition)))
                     .toList();
         }
@@ -77,7 +74,8 @@ public class SecretProviderAttributesServiceImpl implements SecretProviderAttrib
 
     @Override
     public BaseAttribute getDefinition(UUID uuid) {
-        return allDefinitions().stream()
+        return allDefinitions()
+                .stream()
                 .filter(definition -> uuid.equals(definitionUuid(definition)))
                 .findFirst()
                 .orElseThrow(() -> new AttributeDefinitionNotFoundException(uuid));
@@ -86,8 +84,7 @@ public class SecretProviderAttributesServiceImpl implements SecretProviderAttrib
     @Override
     public AttributeCallbackResponseDto callback(AttributeCallbackRequestDto request) {
         UUID uuid = request.getAttributeUuid();
-        boolean known = allDefinitions().stream()
-                .anyMatch(definition -> uuid.equals(definitionUuid(definition)));
+        boolean known = allDefinitions().stream().anyMatch(definition -> uuid.equals(definitionUuid(definition)));
         if (!known) {
             // Unknown to this connector — 404; Core refreshing its registry is a sensible reaction.
             throw new AttributeDefinitionNotFoundException(uuid);
@@ -99,9 +96,9 @@ public class SecretProviderAttributesServiceImpl implements SecretProviderAttrib
     }
 
     /**
-     * The attribute's identifier as a {@link UUID}, or {@code null} if it is absent or not a valid
-     * UUID. Matching by value keeps lookups correct regardless of the identifier's textual form;
-     * {@link #validateRegistry()} rejects a malformed identifier at startup.
+     * The attribute's identifier as a {@link UUID}, or {@code null} if it is absent or not a valid UUID. Matching by
+     * value keeps lookups correct regardless of the identifier's textual form; {@link #validateRegistry()} rejects a
+     * malformed identifier at startup.
      */
     private static UUID definitionUuid(BaseAttribute definition) {
         String raw = definition.getUuid();

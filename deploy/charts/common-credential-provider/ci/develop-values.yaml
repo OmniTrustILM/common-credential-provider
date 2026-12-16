@@ -1,0 +1,34 @@
+# Values for `ct install`. chart-testing installs the chart once per file in
+# this directory, so this file exists to make that install work in an
+# ephemeral kind cluster; it is a test fixture rather than a deployment
+# example.
+#
+# The job builds this repository's Dockerfile, tags it at the chart's own
+# image reference with this tag, and loads it into the kind node, so the
+# install exercises the chart against the image the change produces.
+# IfNotPresent then finds it locally without reaching the registry.
+image:
+  tag: ci-test
+  pullPolicy: IfNotPresent
+
+# The shared chart test job provides only the kind cluster, no database. A
+# PostgreSQL sidecar in the connector pod stands in for it, reached on
+# localhost with the chart's default database name and credentials.
+global:
+  database:
+    pgBouncer:
+      enabled: false
+
+database:
+  host: "localhost"
+
+sidecarContainers:
+  - name: postgres
+    image: postgres:18-alpine
+    env:
+      - name: POSTGRES_DB
+        value: ilmdb
+      - name: POSTGRES_USER
+        value: ilmuser
+      - name: POSTGRES_PASSWORD
+        value: your-strong-password
