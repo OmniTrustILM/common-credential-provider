@@ -62,10 +62,11 @@ Create the name of the service account to use
 {{- end }}
 
 {{/*
-Return the image name
+Return the image name, with the chart's appVersion as the tag when none is set
 */}}
 {{- define "common-credential-provider.image" -}}
-{{ include "ilm-lib.images.image" (dict "image" .Values.image "global" .Values.global) }}
+{{- $image := merge (dict "tag" (.Values.image.tag | default .Chart.AppVersion | toString)) .Values.image -}}
+{{ include "ilm-lib.images.image" (dict "image" $image "global" .Values.global) }}
 {{- end -}}
 
 {{/*

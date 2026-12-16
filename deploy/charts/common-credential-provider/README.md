@@ -40,12 +40,29 @@ kubectl -n ilm create secret generic ccp-database \
   --from-literal=username=<DB_USERNAME> --from-literal=password=<DB_PASSWORD>
 ```
 
+**Create the encryption key Secret**
+
+The connector encrypts stored secrets with this key. Without it, it uses a built-in key that is public, and the key cannot be changed once secrets are stored. Back it up together with the database; see [Encryption key](https://github.com/OmniTrustILM/common-credential-provider/blob/main/docs/site/deployment.md#encryption-key).
+```bash
+key="$(openssl rand -base64 32)" && [ -n "$key" ] && \
+  kubectl -n ilm create secret generic common-credential-provider-encryption \
+    --from-literal=ENCRYPTION_KEY="$key"
+unset key
+```
+
 **Install**
 
-For the basic installation, run:
+For the basic installation, choose a release name, for example `ilm-common-credential-provider`, and run:
 ```bash
-helm install --namespace ilm --version <version> -f values.yaml --set existingSecret=ccp-database ilm-common-credential-provider oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
+helm install --namespace ilm --version <version> -f values.yaml \
+  --set existingSecret=ccp-database \
+  --set encryptionKey.existingSecret=common-credential-provider-encryption \
+  <RELEASE> oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
 ```
+
+A development chart (`0.0.0` or `-develop`) defaults to the image of a release that may not exist
+yet. Add `--set image.tag=develop-latest --set image.pullPolicy=Always` to run the latest
+development image with it.
 
 **Save your configuration**
 
@@ -58,16 +75,20 @@ Always make sure you save the `values.yaml` and all `--set` and `--set-file` opt
 
 When upgrading from 1.4.x, first stop every 1.4.x pod and wait until they are gone, as described in the [upgrade notes](https://github.com/OmniTrustILM/common-credential-provider/blob/main/docs/site/deployment.md#upgrade-notes).
 
-For upgrading the installation, update your configuration and run:
+For upgrading the installation, update your configuration and run the command below with the release name that `helm list --namespace ilm` shows and the same `--set` options as before:
 ```bash
-helm upgrade --namespace ilm --version <version> -f values.yaml --set existingSecret=ccp-database ilm-common-credential-provider oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
+helm upgrade --namespace ilm --version <version> -f values.yaml <other options> <RELEASE> oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
 ```
+
+- Remove `image.tag` from a `values.yaml` copied from an older chart, or it keeps the old image.
+- Add `existingSecret` only after creating that Secret with the current database credentials. An installation that keeps them in `database.username` and `database.password` upgrades without it.
+- Do not add a new encryption key to an installation that already stores secrets; they would become unreadable.
 
 ### Uninstall
 
 You can use the `helm uninstall` command to uninstall the application:
 ```bash
-helm uninstall --namespace ilm ilm-common-credential-provider
+helm uninstall --namespace ilm <RELEASE>
 ```
 
 ## Configurable parameters
@@ -118,9 +139,9 @@ The following values may be configured:
 | image.registry                               | `hub.omnitrustregistry.com`                             | Docker registry name for the image                                                                                     |
 | image.repository                             | `ilm`                            | Docker image repository name                                                                                           |
 | image.name                                   | `common-credential-provider` | Docker image name                                                                                                      |
-| image.tag                                    | `develop-latest`                        | Docker image tag                                                                                                       |
+| image.tag                                    | `""`                                    | Docker image tag; empty selects the chart's `appVersion`                                                               |
 | image.digest                                 | `""`                                    | Docker image digest, will override tag if specified                                                                    |
-| image.pullPolicy                             | `Always`                                | Image pull policy                                                                                                      |
+| image.pullPolicy                             | `IfNotPresent`                          | Image pull policy; use `Always` with a moving tag such as `develop-latest`                                             |
 | image.pullSecrets                            | `[]`                                    | Array of secret names for image pull                                                                                   |
 | image.command                                | `[]`                                    | Override the default command                                                                                           |
 | image.args                                   | `[]`                                    | Override the default args                                                                                              |

@@ -103,12 +103,12 @@ image:
   registry: hub.omnitrustregistry.com
   repository: ilm
   name: common-credential-provider
-  # the release sets this to the release version
-  tag: develop-latest
+  # empty selects the chart's appVersion; a development chart needs develop-latest
+  tag: ""
   # the digest to be used instead of the tag
   digest: ""
-  # Always, so a moved tag such as develop-latest is pulled again
-  pullPolicy: Always
+  # set to Always with a moving tag such as develop-latest
+  pullPolicy: IfNotPresent
   # array of secret names
   pullSecrets: []
   # custom command and args

@@ -84,13 +84,19 @@ helm install --namespace ilm --version <CHART_VERSION> -f values.yaml \
   --set global.database.pgBouncer.enabled=false \
   --set existingSecret=ccp-database \
   --set encryptionKey.existingSecret=common-credential-provider-encryption \
-  common-credential-provider oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
-helm test --namespace ilm common-credential-provider
+  <RELEASE> oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
+helm test --namespace ilm <RELEASE>
 ```
+
+`<RELEASE>` is the Helm release name of your choice, for example `ilm-common-credential-provider`.
 
 Pass `--version` with the chart version to install. Without it, Helm takes the highest version
 that is not a pre-release: before the first release of the chart from this repository that is
 `0.0.0`, the latest development build. `--version 0.0.0` selects the latest development build.
+
+A development chart (`0.0.0` or `-develop`) defaults to the image of a release that may not exist
+yet. Add `--set image.tag=develop-latest --set image.pullPolicy=Always` to run the latest
+development image with it.
 
 Database settings:
 
@@ -175,13 +181,14 @@ new connector with its own key and database, and creating them again there.
   A 1.4.x pod reads and deletes secrets by name and type alone, so it must not run beside a 1.5.0
   pod: stop every 1.4.x replica before the first 1.5.0 pod starts.
   - With Helm, the chart has no setting for the Deployment strategy. Scale the Deployment to zero,
-    wait until its pods are gone, then upgrade; `helm upgrade` restores the replica count:
+    wait until its pods are gone, then upgrade; `helm upgrade` restores the replica count.
+    `<RELEASE>` is the name that `helm list --namespace ilm` shows:
 
     ```bash
     kubectl -n ilm scale deployment common-credential-provider-deployment --replicas=0
     kubectl -n ilm wait --for=delete pod -l app.kubernetes.io/name=common-credential-provider --timeout=120s
     helm upgrade --namespace ilm --version <CHART_VERSION> -f values.yaml <other options> \
-      common-credential-provider oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
+      <RELEASE> oci://hub.omnitrustregistry.com/ilm-helm/common-credential-provider
     ```
 
   - With the operator, a new image tag rolls the Deployment with the apps/v1 default
