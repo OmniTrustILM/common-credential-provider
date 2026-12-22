@@ -21,3 +21,5 @@ jobs:
       image: ilm/common-credential-provider
       cache-scope: common-credential-provider
       pre-build: none
+      build-args: |
+        APK_UPGRADE_RUN=${{ github.run_id }}-${{ github.run_attempt }}
