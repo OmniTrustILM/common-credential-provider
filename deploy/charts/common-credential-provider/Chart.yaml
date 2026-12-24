@@ -7,9 +7,9 @@ description: A Helm chart for Common Credential Provider for ILM platform.
 home: https://github.com/OmniTrustILM/ilm
 icon: https://raw.githubusercontent.com/OmniTrustILM/ilm/main/icon/ot-icon-color.svg
 dependencies:
-  - name: ilm-lib
+  - name: chart-lib
     repository: oci://hub.omnitrustregistry.com/ilm-helm
-    version: 1.4.2-1
+    version: 2.0.0
 keywords:
   - ilm
   - trust
@@ -27,4 +27,4 @@ sources:
   - https://github.com/OmniTrustILM/ilm
   - https://omnitrust.com
   - https://docs.otilm.com
-version: 1.5.0
+version: 1.5.0-1-develop
