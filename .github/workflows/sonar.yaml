@@ -46,7 +46,7 @@ jobs:
           data=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '{number, head: {ref: .head.ref}, base: {ref: .base.ref}}')
           echo "data=$data" >> "$GITHUB_OUTPUT"
       # Checkout the PR branch
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ github.repository }}
           ref: ${{ github.event.workflow_run.head_branch }}
