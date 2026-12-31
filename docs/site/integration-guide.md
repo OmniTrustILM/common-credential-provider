@@ -18,9 +18,10 @@ generation as a connector of its own:
 | v1 | Credential Provider: credential kinds `Basic`, `ApiKey`, `SoftKeyStore` | `GET /v1` |
 
 The ILM operator registers the v2 generation when its manifest keeps the `registration` block.
-Register the v1 generation by hand, and with Helm register both. In the examples below the connector
-runs in the namespace `ilm`; with Helm its Service is `common-credential-provider-service`, with the
-operator it is `common-credential-provider`.
+Register the v1 generation by hand. With Helm, register both, by hand or
+[with the chart](deployment.md#register-the-connector-with-the-chart). In the examples below the
+connector runs in the namespace `ilm`; with Helm its Service is
+`common-credential-provider-service`, with the operator it is `common-credential-provider`.
 
 Through the API, with the Core API URL including its `/api` prefix:
 
@@ -42,8 +43,8 @@ authentication type **No Auth**, once for each generation.
 A registered connector waits for approval. An administrator approves each registration in ILM
 before credentials or vaults can use it. The connector accepts calls without authentication, so keep
 it reachable only from ILM Core. The NetworkPolicy the operator renders admits every pod in the
-connector's namespace, and the chart renders none; see [Deployment](deployment.md) for the policy
-to add.
+connector's namespace, and the chart renders one only if you
+[enable it](deployment.md#restrict-network-access).
 
 ## Creating credentials
 
