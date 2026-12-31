@@ -109,17 +109,96 @@ Database settings:
   which Helm then stores in its release history; prefer `existingSecret`. The name
   `common-credential-provider-secret` itself cannot be given as `existingSecret`.
 
-The chart does not register the connector. Add it in ILM as a connector with the URL of its
-Service, `http://common-credential-provider-service.ilm.svc.cluster.local:8080`, and authentication
-type none: once as version v2 for the Secret Provider, and once without a version for the v1
-Credential Provider; see [Integration guide](integration-guide.md#registering-the-connector).
+By default the chart does not register the connector. Let the chart
+[register it](#register-the-connector-with-the-chart), or add it in ILM as a connector with the URL
+of its Service, `http://common-credential-provider-service.ilm.svc.cluster.local:8080`, and
+authentication type none: once as version v2 for the Secret Provider, and once without a version for
+the v1 Credential Provider; see [Integration guide](integration-guide.md#registering-the-connector).
 
-The chart creates no NetworkPolicy, so every pod in the cluster can reach the unauthenticated
-connector API. Add a NetworkPolicy that admits only ILM Core's pods to port 8080 of the pods
-labelled `app.kubernetes.io/name: common-credential-provider`.
+By default the chart creates no NetworkPolicy, so every pod in the cluster can reach the
+unauthenticated connector API. [Restrict the network access](#restrict-network-access) before you
+install it.
 
 `deploy/charts/common-credential-provider/README.md` in the repository lists every chart value and
 covers upgrade and uninstall.
+
+### Restrict network access
+
+The connector does not authenticate its callers, so admit only ILM Core. With a chart released after
+1.5.0, add this to `values.yaml`. The example fits a platform that its Helm chart installed in the
+same namespace:
+
+```yaml
+networkPolicy:
+  enabled: true
+  ingress:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: platform-core
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/component: test-connection
+```
+
+The second entry admits the pod that `helm test` starts. If you leave out `ingress`, the policy
+admits all pods in the namespace. If the ILM operator installed the platform, the label of Core is
+`app.kubernetes.io/name: core`.
+
+If Core runs in another namespace, name the namespace and the pods in one entry. An entry with only
+a `namespaceSelector` admits every pod of that namespace:
+
+```yaml
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: <PLATFORM_NAMESPACE>
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: platform-core
+```
+
+If the ILM platform chart deploys the connector, set `networkPolicy` under `commonCredentialProvider`
+and also admit the job that registers the connectors:
+
+```yaml
+    - podSelector:
+        matchLabels:
+          batch.kubernetes.io/job-name: <PLATFORM_RELEASE>-register-connectors-job
+```
+
+A policy takes effect only if the network plugin of the cluster enforces NetworkPolicies.
+
+### Register the connector with the chart
+
+A chart released after 1.5.0 can register the connector after each installation and upgrade, unless
+the number of replicas is 0. Add this to `values.yaml`:
+
+```yaml
+registration:
+  platformUrl: http://core-service.ilm.svc.cluster.local:8080/api
+  versions:
+    - version: v1
+      name: Common-Credential-Connector
+    - version: v2
+      name: Common-Credential-Connector-v2
+```
+
+`platformUrl` is the address of ILM Core with `/api` at the end. If the ILM operator installed the
+platform, use the service `core` instead of `core-service`.
+
+A failed registration does not make the installation or the upgrade fail, but Helm waits up to three
+minutes while the chart tries again. The log of the job shows the result for one hour:
+
+```bash
+kubectl -n ilm logs --tail=-1 \
+  -l app.kubernetes.io/component=registration,otilm.com/connector=common-credential-provider
+```
+
+It says `Registered` or `Not registered` for each version, with the reason below.
+`Already registered` means that the platform already has a connector with this name, or with this
+URL and version. A later change of a name or of the URL does not change a connector that is already
+registered. An administrator approves the new connectors in ILM.
+
+Keep only the versions you need: v1 is the Credential Provider, and v2 the Secret Provider.
 
 ## Configuration reference
 
@@ -163,8 +242,8 @@ PBKDF2 from `ENCRYPTION_KEY`. Any strong string serves; a random value such as t
 - **When moving an existing installation to `encryptionKey.existingSecret`,** put exactly the key
   it has used so far into the Secret. If the Deployment has no `ENCRYPTION_KEY` entry, that is the
   built-in default, `secrets.encryption.key` in `src/main/resources/application.yml`. Remove any
-  `ENCRYPTION_KEY` entry from `additionalEnv.variables` at the same time: the chart does not merge
-  them, and the container would get the variable twice.
+  `ENCRYPTION_KEY` entry from `additionalEnv.variables` at the same time: that entry
+  wins over the Secret.
 
 An installation that already stores secrets under the built-in default must keep it: setting a key
 later makes those secrets unreadable. Move such secrets by reading them through ILM, installing a
@@ -180,8 +259,8 @@ new connector with its own key and database, and creating them again there.
 - **Upgrading from 1.4.x** applies a migration that adds the secret namespace to the primary key.
   A 1.4.x pod reads and deletes secrets by name and type alone, so it must not run beside a 1.5.0
   pod: stop every 1.4.x replica before the first 1.5.0 pod starts.
-  - With Helm, the chart has no setting for the Deployment strategy. Scale the Deployment to zero,
-    wait until its pods are gone, then upgrade; `helm upgrade` restores the replica count.
+  - With Helm, scale the Deployment to zero, wait until its pods are gone, then upgrade;
+    `helm upgrade` restores the replica count.
     `<RELEASE>` is the name that `helm list --namespace ilm` shows:
 
     ```bash
@@ -199,6 +278,7 @@ new connector with its own key and database, and creating them again there.
 
 ## What a chart cannot do
 
-- It does not register the connector in ILM; register it by hand, or use the operator.
+- It does not approve the connector in ILM, also when the chart
+  [registers it](#register-the-connector-with-the-chart).
 - It does not create the database, the database user or the encryption key Secret.
 - It does not create vaults, vault profiles or credentials; they are created in ILM.

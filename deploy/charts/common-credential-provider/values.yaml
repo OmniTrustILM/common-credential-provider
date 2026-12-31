@@ -85,6 +85,11 @@ global:
 
 replicaCount: 1
 
+# update strategy of the Deployment; empty keeps the default of Kubernetes, a rolling update
+# type: Recreate
+# Helm 4 cannot change an installed release to Recreate, unless the upgrade runs with --server-side=false
+strategy: {}
+
 database:
   # currently only postgresql is supported
   type: "postgresql"
@@ -228,6 +233,10 @@ serviceAccount:
   # If not set and create is true, a name is generated using the fullname template
   name: "common-credential-provider-sa"
 
+# labels and annotations for every object of the chart and for the pod
+commonLabels: {}
+commonAnnotations: {}
+
 podLabels: {}
 
 podAnnotations: {}
@@ -235,6 +244,8 @@ podAnnotations: {}
 podSecurityContext: {}
   # fsGroup: 2000
 
+# once this has a field, every container and the pod get a security context that meets the restricted Pod Security
+# Standard; runAsUser, runAsGroup and fsGroup are set on the pod
 securityContext: {}
   # capabilities:
   #   drop:
@@ -242,3 +253,40 @@ securityContext: {}
   # readOnlyRootFilesystem: true
   # runAsNonRoot: true
   # runAsUser: 1000
+
+networkPolicy:
+  enabled: false
+  # sources that are always admitted; empty admits all pods in the namespace of the release
+  ingress: []
+  # further sources, as NetworkPolicy peers
+  # - namespaceSelector:
+  #     matchLabels:
+  #       kubernetes.io/metadata.name: monitoring
+  ingressFrom: []
+  # list of egress rules; null leaves outbound traffic unrestricted, and an empty list blocks all of it
+  egress: null
+
+podDisruptionBudget:
+  enabled: false
+  # set one of the two; minAvailable wins, and without both it is 1
+  minAvailable: ""
+  maxUnavailable: ""
+
+metrics:
+  enabled: false
+  path: /v1/metrics
+  # needs the Prometheus Operator, and metrics.enabled
+  serviceMonitor:
+    enabled: false
+    # empty keeps the interval of Prometheus
+    interval: ""
+    labels: {}
+
+# registers the connector in the platform after an install and an upgrade
+# platformUrl: http://core-service.ilm.svc.cluster.local:8080/api
+# versions:
+#   - version: v1
+#     name: Common-Credential-Connector
+#   - version: v2
+#     name: Common-Credential-Connector-v2
+registration: {}
