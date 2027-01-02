@@ -91,8 +91,7 @@ helm test --namespace ilm <RELEASE>
 `<RELEASE>` is the Helm release name of your choice, for example `ilm-common-credential-provider`.
 
 Pass `--version` with the chart version to install. Without it, Helm takes the highest version
-that is not a pre-release: before the first release of the chart from this repository that is
-`0.0.0`, the latest development build. `--version 0.0.0` selects the latest development build.
+that is not a pre-release. `--version 0.0.0` selects the latest development build.
 
 A development chart (`0.0.0` or `-develop`) defaults to the image of a release that may not exist
 yet. Add `--set image.tag=develop-latest --set image.pullPolicy=Always` to run the latest
@@ -156,20 +155,14 @@ a `namespaceSelector` admits every pod of that namespace:
           app.kubernetes.io/name: platform-core
 ```
 
-If the ILM platform chart deploys the connector, set `networkPolicy` under `commonCredentialProvider`
-and also admit the job that registers the connectors:
-
-```yaml
-    - podSelector:
-        matchLabels:
-          batch.kubernetes.io/job-name: <PLATFORM_RELEASE>-register-connectors-job
-```
+If the ILM platform chart deploys the connector, set `networkPolicy` under `commonCredentialProvider`.
+It needs version 2.22.0 or later of the platform chart. Older versions ignore `networkPolicy`.
 
 A policy takes effect only if the network plugin of the cluster enforces NetworkPolicies.
 
 ### Register the connector with the chart
 
-A chart released after 1.5.0 can register the connector after each installation and upgrade, unless
+A chart released after 1.5.0 can register the connector with each installation and upgrade, unless
 the number of replicas is 0. Add this to `values.yaml`:
 
 ```yaml
@@ -185,18 +178,20 @@ registration:
 `platformUrl` is the address of ILM Core with `/api` at the end. If the ILM operator installed the
 platform, use the service `core` instead of `core-service`.
 
-A failed registration does not make the installation or the upgrade fail, but Helm waits up to three
-minutes while the chart tries again. The log of the job shows the result for one hour:
+A failed registration does not make the installation or the upgrade fail, and Helm waits for it only
+with `--wait` and `--wait-for-jobs` together. A job retries for about four minutes and writes each
+result to its log, which stays until the next upgrade:
 
 ```bash
-kubectl -n ilm logs --tail=-1 \
+kubectl -n ilm logs --follow --tail=-1 \
   -l app.kubernetes.io/component=registration,otilm.com/connector=common-credential-provider
 ```
 
 It says `Registered` or `Not registered` for each version, with the reason below.
-`Already registered` means that the platform already has a connector with this name, or with this
-URL and version. A later change of a name or of the URL does not change a connector that is already
-registered. An administrator approves the new connectors in ILM.
+`Name or address already registered` means that the platform already has a connector with this name,
+or with this URL and version. After `Not registered`, remove the cause and run the upgrade again, or
+register the connector by hand. A later change of a name or of the URL does not change a connector
+that is already registered. An administrator approves the new connectors in ILM.
 
 Keep only the versions you need: v1 is the Credential Provider, and v2 the Secret Provider.
 
