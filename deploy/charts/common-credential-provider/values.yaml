@@ -282,7 +282,7 @@ metrics:
     interval: ""
     labels: {}
 
-# registers the connector in the platform after an install and an upgrade
+# registers the connector in the platform with each install and upgrade
 # platformUrl: http://core-service.ilm.svc.cluster.local:8080/api
 # versions:
 #   - version: v1
